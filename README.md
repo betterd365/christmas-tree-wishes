@@ -1,0 +1,151 @@
+# christmas-tree-wishes
+
+一棵完全独立实现的 3D 粒子互动圣诞树网页：支持手掌 / 拳头手势、鼠标与触控、5 套差异化原创视觉主题、自定义祝福排版、照片挂饰、本地背景音乐、PNG 导出与个性化分享链接。
+
+## 一、来源与授权核查（开发前已完成）
+
+| 核查项 | 结果 |
+|---|---|
+| 指定目录 `/Users/mac/Workspaces/Projects/christmas-tree-wishes` | 初始为空，无 README / LICENSE / 代码；未修改或覆盖任何原始项目 |
+| 参考仓库 `sciyx/christmas-tree-v17.6-enhanced` | MIT **仅覆盖其新增与修改部分**；README 明确声明"本仓库不是重写，而是在上游 index.html 上做增量改动"，上游代码版权归原作者所有 |
+| 上游 `Hwescon/christmas-tree-v17.6` | **无 LICENSE 文件**；代码转抄自公开飞书文档，未找到原作者授予修改 / 再发布的明确许可 |
+| 本项目处理方式 | **不复制、不改写、不重新发布**上述任一仓库的代码；从零独立设计树体结构、粒子系统、着色器、交互与界面，仅使用有明确开源许可的第三方库 |
+
+详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) 与 [LICENSE](./LICENSE)。
+
+## 二、目录结构
+
+```text
+christmas-tree-wishes/
+├── index.html                 # 入口页面、importmap、CDN 看门狗
+├── css/style.css              # 响应式玻璃拟态界面与祝福排版
+├── js/
+│   ├── main.js                # 启动、主循环、PNG 合成导出、分享链接、快捷键
+│   ├── themes.js              # 5 套主题参数（树形、粒子、配色、光照、节奏）
+│   ├── tree.js                # 程序化粒子树、散开/聚合、树顶星与 3D 挂饰
+│   ├── environment.js         # 着色器天幕、极光、雪花、光斑、网格、泛光
+│   ├── controls.js            # 鼠标/键盘/触控旋转缩放、标题拖动
+│   ├── photos.js              # 照片挂饰与 sRGB 亮度归一化
+│   ├── audio.js               # 本地音乐播放
+│   ├── gestures.js            # MediaPipe 手势识别与防抖
+│   ├── store.js               # IndexedDB、localStorage、分享链接编解码
+│   └── ui.js                  # 面板绑定与提示
+├── README.md
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md
+└── TEST_RECORD.md             # 实测记录与待验证项
+```
+
+## 三、本地启动
+
+必须走 `http(s)`，直接双击 `file://` 打开时 ES module 与摄像头均不可用。
+
+```bash
+cd /Users/mac/Workspaces/Projects/christmas-tree-wishes
+uv run --no-project python -m http.server 8123 --bind 127.0.0.1
+```
+
+> 使用 `uv` 管理 Python 运行时（`--no-project` 表示本项目无需 `pyproject.toml`）；如需固定版本，可改为
+> `uv run --no-project --python 3.13 python -m http.server 8123 --bind 127.0.0.1`。
+
+浏览器打开：<http://127.0.0.1:8123/index.html>
+
+摄像头权限在 `localhost` 或 HTTPS 下才可用；手机真机访问需在同局域网 HTTPS 环境或部署到 GitHub Pages 等 HTTPS 静态托管。
+
+## 四、功能说明
+
+### 视觉设计（5 套原创主题，非简单换色）
+
+| 主题 | 树体结构 | 粒子形态 | 环境 | 节奏 |
+|---|---|---|---|---|
+| **冰雪极光**（默认） | 三臂螺旋 + 锥面晶格 | 八芒冰晶 | 流动极光绸带、冰蓝紫点光、细雪 | 缓慢呼吸 |
+| **经典金色** | 11 层收束枝塔 | 十字星芒金粉 | 暖金 bokeh、墨绿衬光 | 庄重舒缓 |
+| **粉色梦幻** | 5 臂花瓣旋涡 | 柔边花瓣 | 香槟雾光、粉紫柔光 | 轻盈华尔兹 |
+| **东方新年** | 7 层重檐飞檐 | 宫灯方晶 | 朱金灯影、暖色脉冲 | 灯火呼吸 |
+| **赛博霓虹** | 26 层 × 36 列矩阵点阵 | 发光体素方块 | 地平网格、青品红双光 | 明快脉冲 |
+
+### 交互
+
+- **桌面摄像头手势（6 种）**：3 帧连续确认 + 220 ms 防抖；距离按掌宽归一化，支持 GPU/CPU 自动回退；摄像头小窗实时显示当前识别到的手势与动作。
+
+| 手势 | 动作 |
+|---|---|
+| 张开手掌 | 粒子散开为星云 |
+| 握紧拳头 | 粒子聚合为圣诞树 |
+| V 字手势（食指 + 中指） | 切换下一套主题 |
+| OK 捏合（拇指 + 食指成环，其余三指伸直） | 保存当前画面为 PNG |
+| 竖大拇指 | 播放 / 暂停本地背景音乐 |
+| 单指指向（仅食指伸出） | 左右移动手指连续旋转视角 |
+- **鼠标**：拖拽旋转、滚轮缩放；**键盘**：见下表。
+- **手机**：单指拖动旋转、双指捏合缩放；底部工具条提供聚合 / 散开 / 镜头 / 存图 / 设置。
+- **无摄像头时**：所有功能均可通过鼠标、键盘、触控与面板按钮完成，摄像头不是必需条件。
+
+| 按键 | 作用 |
+|---|---|
+| `空格` | 聚合为圣诞树 |
+| `Z` | 散开为星云 |
+| `← → ↑ ↓` | 手动旋转 |
+| `+ / -` | 缩放 |
+| `S` | 保存当前画面为 PNG（含祝福文字） |
+| `H` | 隐藏 / 显示界面 |
+| `G` | 开启 / 关闭摄像头手势 |
+| `M` | 播放 / 暂停本地音乐 |
+
+### 个性化与分享
+
+- 两行祝福 + 收礼对象（默认：`小徐 · 小刘 · 小班 · 小吴 · 小司` 与专属祝福全文），7 种字体、字号 14–64 px、自定义文字颜色；祝福文字可直接拖动定位。
+- 主题、性能档位、祝福文字、字体、字号、颜色均保存在本机 `localStorage`。
+- **分享链接**通过 URL hash 还原：主题、收礼对象、两行祝福、字体、字号、文字颜色。
+- **隐私**：照片与音乐仅写入本机浏览器 IndexedDB，**不上传任何服务器**；分享链接**不包含也不同步照片和音乐**，页面「照片音乐」面板与左下角提示中均已明确说明。
+- 照片上传后自动压暗高光并制作成带框 3D 挂饰，随树聚合 / 散开；音乐上传后循环播放，可调音量。
+
+## 五、性能与兼容性
+
+- 自适应粒子数：桌面自动 3800、手机自动 1500；提供高 / 中 / 低 / 自动四档手动切换。
+- `devicePixelRatio` 封顶（桌面 1.8 / 手机 1.4），`dt` 限幅 0.05 s；手机关闭 MSAA 并降低泛光强度。
+- 窗口尺寸变化重算相机距离、渲染器、像素比与后期合成尺寸。
+- CDN 加载失败时有 12 秒看门狗，显示失败原因与重载按钮，不会无限转圈。
+- 目标环境：Chrome / Edge 桌面版、iOS Safari / Android Chrome 等现代移动浏览器（需 WebGL2）。
+
+## 六、部署说明（GitHub Pages）
+
+> **尚未执行任何公开仓库创建、代码推送或网页发布。** 以下步骤供你确认后自行操作。
+
+1. 在 GitHub 新建仓库（建议 Public，例如 `christmas-tree-wishes`），**不要**勾选初始化 README / LICENSE，以免与本地文件冲突。
+2. 在本地项目目录执行：
+   ```bash
+   git init
+   git add .
+   git commit -m "Init christmas-tree-wishes"
+   git branch -M main
+   git remote add origin https://github.com/<你的用户名>/christmas-tree-wishes.git
+   git push -u origin main
+   ```
+3. 仓库页面 → **Settings → Pages → Build and deployment** → Source 选 `Deploy from a branch`，Branch 选 `main / (root)` → Save。
+4. 等待约 1 分钟，访问 `https://<你的用户名>.github.io/christmas-tree-wishes/`（HTTPS 下摄像头权限可用）。
+5. 发布前检查清单：
+   - 发布根目录包含 `index.html` ✅
+   - 所有资源使用 `./css/...`、`./js/...` 相对路径，无盘符或绝对路径 ✅
+   - 第三方依赖授权见 `THIRD_PARTY_NOTICES.md` ✅
+   - 页面无账号、密钥、个人路径等隐私信息 ✅
+   - 仓库若需私有，GitHub Pages 私有仓库需付费计划；公开仓库则任何人都可访问源码与分享链接内容
+
+**实际访问链接：暂无（未部署）。** 当前仅提供本地访问地址 `http://127.0.0.1:8123/index.html`。
+
+## 七、已知问题
+
+1. 首次加载依赖 jsDelivr / Google Fonts / Google MediaPipe 模型 CDN；弱网或 CDN 不可达时需等待或切换网络（有超时提示）。
+2. 真实手掌姿态下的手势识别稳定性尚未在真机多光照环境验收；建议手掌距摄像头 20–30 cm、光线充足、背景简洁；识别失败时请使用鼠标 / 键盘 / 底部工具条。
+3. iOS Safari 对 `getUserMedia` 与自动播放音频限制较严格，需用户手动点击触发；手机端手势预览窗口较小。
+4. `preserveDrawingBuffer: true` 用于可靠 PNG 导出，相比关闭时有轻微性能开销。
+5. 分享链接不携带照片和音乐（设计如此，出于隐私与无后端考虑）。
+
+## 八、版权与依赖
+
+本项目原创代码采用 MIT 许可，见 [LICENSE](./LICENSE)。第三方运行依赖：
+
+- Three.js `0.160.0` — MIT
+- `@mediapipe/tasks-vision` `0.10.14` — Apache-2.0（仅手势开启时动态加载）
+- Google Fonts（Cinzel / Playfair Display / Cormorant Garamond / Marcellus / Ma Shan Zheng / Noto Serif SC）— SIL OFL
+
+完整声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

@@ -1,0 +1,29 @@
+# 第三方依赖与版权声明
+
+## 1. 授权核查结论
+
+开发前已核查以下仓库与许可，确认**没有获得上游圣诞树代码的修改与公开分发授权**，因此本项目采用完全独立实现，未复制、改写或重新发布其中任何代码：
+
+- `https://github.com/sciyx/christmas-tree-v17.6-enhanced`
+  - README 声明：「本仓库不是重写，而是在上游 `index.html` 上做增量改动。原项目代码版权归原作者所有；本仓库新增与修改的部分采用 MIT 许可」。
+  - LICENSE 原文进一步明确：「This MIT license applies only to the modifications and additions made in this repository, not to the upstream code.」
+- `https://github.com/Hwescon/christmas-tree-v17.6`
+  - 仓库无 LICENSE 文件（核查 `raw/main/LICENSE` 返回 404）。
+  - README 说明代码转抄自公开飞书文档《12.13号圣诞树代码🎄V17.6版本》，未见原作者的修改 / 再发布许可声明。
+
+本项目仅将上述仓库作为「功能需求与授权边界」的参考，源码全部独立编写。
+
+## 2. 运行时第三方依赖（通过 CDN 加载）
+
+| 依赖 | 版本 | 许可 | 用途 | 加载方式 |
+|---|---|---|---|---|
+| Three.js | 0.160.0 | MIT | 3D 场景、粒子、后期泛光 | jsDelivr ES module + importmap |
+| `@mediapipe/tasks-vision` | 0.10.14 | Apache-2.0 | 手部关键点检测 | 开启手势时动态 import（jsDelivr / unpkg 回退） |
+| `hand_landmarker.task` | float16/1 | Google MediaPipe 模型条款 | 手势分类模型 | storage.googleapis.com，仅手势开启时下载 |
+| Google Fonts | — | SIL Open Font License 1.1 | Cinzel / Playfair Display / Cormorant Garamond / Marcellus / Ma Shan Zheng / Noto Serif SC | fonts.googleapis.com（失败自动回退系统字体） |
+
+各库版权归各自作者所有；本项目不重新分发其源码，仅在浏览器中通过 CDN 引用。若需离线部署，请自行在本地保存依赖并遵守对应许可与署名要求。
+
+## 3. 用户数据
+
+照片与背景音乐仅写入用户当前浏览器的 IndexedDB，不经过任何第三方服务器；分享链接仅编码主题、祝福文字、字体、字号、文字颜色等公开文本与视觉设置。

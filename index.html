@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#071528">
+  <meta name="description" content="christmas-tree-wishes · 独立实现的 3D 粒子互动圣诞树，支持手势、祝福定制与本地照片挂饰。">
+  <title>christmas-tree-wishes · 3D 互动圣诞树</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script>
+    // CDN / 模块启动看门狗（普通脚本，ES module 失败时也能提示）
+    window.__TREE_READY__ = false;
+    window.addEventListener('DOMContentLoaded', function () {
+      var timer = setTimeout(function () {
+        if (window.__TREE_READY__) return;
+        var box = document.getElementById('cdn-error');
+        if (box) box.hidden = false;
+      }, 12000);
+      window.__TREE_WATCHDOG__ = timer;
+    });
+  </script>
+</head>
+<body>
+  <div id="stage" aria-label="3D 粒子圣诞树画布"></div>
+
+  <!-- 可拖动的祝福排版 -->
+  <div id="blessing" class="blessing" role="region" aria-label="祝福文字，可拖动">
+    <div id="blessing-dedication" class="blessing-dedication"></div>
+    <div id="blessing-line1" class="blessing-line1"></div>
+    <div id="blessing-line2" class="blessing-line2"></div>
+  </div>
+
+  <header class="brand">
+    <div class="brand-mark" aria-hidden="true">✦</div>
+    <div>
+      <div class="brand-title">christmas-tree-wishes</div>
+      <div class="brand-sub" id="brand-sub">冰雪极光 · 双螺旋晶面树</div>
+    </div>
+  </header>
+
+  <nav class="top-actions" aria-label="快捷操作">
+    <button class="btn btn-ghost" id="btn-panel" title="打开定制面板">定制</button>
+    <button class="btn btn-ghost" id="btn-gesture" title="开启 / 关闭摄像头手势">手势</button>
+    <button class="btn btn-ghost" id="btn-png" title="保存当前画面为 PNG (S)">存图</button>
+    <button class="btn btn-primary" id="btn-share" title="复制个性化分享链接">分享</button>
+  </nav>
+
+  <div class="privacy-note" id="privacy-note">
+    照片与音乐仅存于本机浏览器（IndexedDB），不上传服务器，也不随分享链接同步
+  </div>
+
+  <!-- 手势摄像头小窗 -->
+  <div class="cam-widget" id="cam-widget" hidden>
+    <video id="cam-video" playsinline muted autoplay></video>
+    <canvas id="cam-overlay" width="240" height="180"></canvas>
+    <div class="cam-label" id="cam-label">手势待命</div>
+    <button class="cam-close" id="cam-close" title="关闭摄像头">×</button>
+  </div>
+
+  <!-- 右侧 / 底部定制面板 -->
+  <aside class="panel" id="panel" aria-label="定制面板">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title">定制你的圣诞树</div>
+        <div class="panel-sub" id="panel-mode">6 种手势 · 鼠标键盘触控全支持</div>
+      </div>
+      <button class="icon-btn" id="panel-close" title="收起面板">×</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="visual" role="tab">视觉</button>
+      <button class="tab" data-tab="wish" role="tab">祝福</button>
+      <button class="tab" data-tab="media" role="tab">照片音乐</button>
+      <button class="tab" data-tab="control" role="tab">控制</button>
+    </div>
+
+    <div class="panel-body">
+      <!-- 视觉 -->
+      <section class="tab-pane active" data-pane="visual">
+        <div class="field-label">主题风格 <span class="hint">每套含独立树形、粒子与光效</span></div>
+        <div class="theme-grid" id="theme-grid"></div>
+        <div class="field-row">
+          <label class="field-label" for="quality">性能档位</label>
+          <select id="quality" class="select">
+            <option value="auto">自动（推荐）</option>
+            <option value="high">高 · 更密粒子</option>
+            <option value="medium">中 · 均衡</option>
+            <option value="low">低 · 省电</option>
+          </select>
+        </div>
+        <div class="stat-line">当前粒子：<strong id="particle-count">—</strong></div>
+        <div class="action-row">
+          <button class="btn btn-outline" id="btn-scatter">散开为星云 (Z)</button>
+          <button class="btn btn-outline" id="btn-gather">聚合为圣诞树 (空格)</button>
+        </div>
+      </section>
+
+      <!-- 祝福 -->
+      <section class="tab-pane" data-pane="wish">
+        <div class="field">
+          <label class="field-label" for="inp-dedication">收礼对象</label>
+          <input id="inp-dedication" class="input" type="text" maxlength="120" placeholder="输入收礼对象">
+        </div>
+        <div class="field">
+          <label class="field-label" for="inp-line1">祝福第一行</label>
+          <input id="inp-line1" class="input" type="text" maxlength="200" placeholder="第一行祝福">
+        </div>
+        <div class="field">
+          <label class="field-label" for="inp-line2">祝福第二行</label>
+          <textarea id="inp-line2" class="input textarea" rows="3" maxlength="300" placeholder="第二行祝福"></textarea>
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="inp-font">字体</label>
+          <select id="inp-font" class="select"></select>
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="inp-size">字号 <span id="size-val" class="hint">32px</span></label>
+          <input id="inp-size" type="range" min="14" max="64" step="1" value="32" class="range">
+        </div>
+        <div class="field-row">
+          <label class="field-label" for="inp-color">文字颜色</label>
+          <div class="color-row">
+            <input id="inp-color" type="color" value="#f2fbff" class="color-input">
+            <div class="swatches" id="swatches"></div>
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="btn btn-outline" id="btn-reset-wish">恢复默认祝福</button>
+          <button class="btn btn-outline" id="btn-reset-title">复位文字位置</button>
+        </div>
+        <div class="tip">提示：可直接拖动画面上的祝福文字调整位置。</div>
+      </section>
+
+      <!-- 照片音乐 -->
+      <section class="tab-pane" data-pane="media">
+        <div class="privacy-card">
+          <strong>隐私说明</strong>
+          <p>照片与背景音乐仅保存在你当前浏览器的本地数据库中，不会上传至任何服务器；分享链接只还原主题、祝福文字、字体、字号与文字颜色，<b>不会同步照片和音乐</b>。</p>
+        </div>
+        <div class="field-label">照片挂饰 <span class="hint" id="photo-count">0 张</span></div>
+        <label class="upload-btn" for="photo-input">＋ 选择照片（可多选）</label>
+        <input id="photo-input" type="file" accept="image/*" multiple hidden>
+        <div class="photo-list" id="photo-list"></div>
+        <div class="action-row"><button class="btn btn-outline btn-sm" id="btn-clear-photos">清空全部照片</button></div>
+
+        <hr class="sep">
+        <div class="field-label">背景音乐 <span class="hint" id="audio-name">未选择</span></div>
+        <label class="upload-btn" for="audio-input">＋ 上传本地音乐</label>
+        <input id="audio-input" type="file" accept="audio/*" hidden>
+        <div class="field-row">
+          <button class="btn btn-outline btn-sm" id="btn-audio-toggle">播放 / 暂停</button>
+          <input id="audio-volume" type="range" min="0" max="100" value="50" class="range">
+        </div>
+        <div class="action-row"><button class="btn btn-outline btn-sm" id="btn-clear-audio">移除音乐</button></div>
+      </section>
+
+      <!-- 控制 -->
+      <section class="tab-pane" data-pane="control">
+        <div class="field-label">桌面摄像头手势</div>
+        <button class="btn btn-primary full" id="btn-gesture-panel">开启摄像头手势</button>
+        <div class="status-line" id="gesture-status">未开启 · 可使用鼠标与键盘完整控制</div>
+        <div class="field-label" style="margin-top:16px">已定义手势</div>
+        <ul class="shortcuts gesture-legend" id="gesture-legend"></ul>
+        <hr class="sep">
+        <div class="field-label">其他操作方式</div>
+        <ul class="shortcuts">
+          <li><kbd>拖拽</kbd> 旋转视角　<kbd>滚轮</kbd> 缩放</li>
+          <li><kbd>手机单指</kbd> 旋转　<kbd>双指捏合</kbd> 缩放</li>
+          <li><kbd>空格</kbd> 聚合　<kbd>Z</kbd> 散开</li>
+          <li><kbd>← → ↑ ↓</kbd> 旋转　<kbd>+ / -</kbd> 缩放</li>
+          <li><kbd>S</kbd> 保存 PNG　<kbd>H</kbd> 隐藏界面</li>
+        </ul>
+        <button class="btn btn-outline full" id="btn-reset-view">复位视角</button>
+      </section>
+    </div>
+  </aside>
+
+  <!-- 手机底部工具栏 -->
+  <div class="mobile-bar" id="mobile-bar">
+    <button class="mbtn" id="m-gather">聚合</button>
+    <button class="mbtn" id="m-scatter">散开</button>
+    <button class="mbtn" id="m-cam">镜头</button>
+    <button class="mbtn" id="m-png">存图</button>
+    <button class="mbtn" id="m-panel">设置</button>
+  </div>
+
+  <button class="ui-toggle" id="ui-toggle" hidden title="显示界面 (H)">显示界面</button>
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+  <!-- 资源加载失败提示 -->
+  <div class="error-overlay" id="cdn-error" hidden>
+    <div class="error-card">
+      <div class="error-icon">!</div>
+      <h2>3D 资源加载超时</h2>
+      <p>页面依赖以下 CDN 资源，请检查网络后重试（或切换网络环境）：</p>
+      <ul>
+        <li>cdn.jsdelivr.net（Three.js / MediaPipe）</li>
+        <li>fonts.googleapis.com（装饰字体，失败时自动回退系统字体）</li>
+        <li>storage.googleapis.com（手势模型，仅开启手势时需要）</li>
+      </ul>
+      <button class="btn btn-primary" onclick="location.reload()">重新加载</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
