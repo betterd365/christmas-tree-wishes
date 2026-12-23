@@ -17,7 +17,9 @@
 
 ```text
 christmas-tree-wishes/
-├── index.html                 # 入口页面、importmap、CDN 看门狗
+├── index.html                 # 入口页面、国内优先 importmap、CDN 看门狗
+├── assets/
+│   └── hand_landmarker.task   # 官方 MediaPipe 手势模型（7.8 MB，自托管，免 Google Storage）
 ├── css/style.css              # 响应式玻璃拟态界面与祝福排版
 ├── js/
 │   ├── main.js                # 启动、主循环、PNG 合成导出、分享链接、快捷键
@@ -38,19 +40,39 @@ christmas-tree-wishes/
 
 ## 三、本地启动
 
-必须走 `http(s)`，直接双击 `file://` 打开时 ES module 与摄像头均不可用。
+本项目是**纯静态站点**（HTML / CSS / ES Module JS + CDN 依赖），没有后端、构建步骤或 Python 依赖。本地只需任意静态 HTTP 服务器：直接双击 `file://` 打开时 ES module 会被 CORS 拦截，且摄像头要求 `localhost` 或 HTTPS 安全上下文。
+
+推荐方式（Node，无需 Python）：
 
 ```bash
 cd /Users/mac/Workspaces/Projects/christmas-tree-wishes
-uv run --no-project python -m http.server 8123 --bind 127.0.0.1
+npx --yes serve . -l tcp://127.0.0.1:8123
 ```
 
-> 使用 `uv` 管理 Python 运行时（`--no-project` 表示本项目无需 `pyproject.toml`）；如需固定版本，可改为
-> `uv run --no-project --python 3.13 python -m http.server 8123 --bind 127.0.0.1`。
+浏览器打开：<http://127.0.0.1:8123/>
 
-浏览器打开：<http://127.0.0.1:8123/index.html>
+可选方式（用 `uv` 临时起静态文件服务，Python 仅是工具、非项目依赖）：
 
-摄像头权限在 `localhost` 或 HTTPS 下才可用；手机真机访问需在同局域网 HTTPS 环境或部署到 GitHub Pages 等 HTTPS 静态托管。
+```bash
+uv run --no-project python -m http.server 8123 --bind 127.0.0.1
+# 如需固定版本：uv run --no-project --python 3.13 python -m http.server 8123 --bind 127.0.0.1
+```
+
+摄像头权限在 `localhost` 或 HTTPS 下才可用；手机真机访问需在同局域网 HTTPS 环境或部署到 GitHub Pages 等 HTTPS 静态托管。部署后直接访问线上 HTTPS 地址，无需本地服务。
+
+### 国内访问加速
+
+默认全部走国内可达源，避免 Google / jsDelivr 直连缓慢：
+
+| 资源 | 默认源（国内优先） | 回退源 |
+|---|---|---|
+| Three.js 0.160.0 | `registry.npmmirror.com`（npm 淘宝镜像） | `cdn.jsdelivr.net`（加 `?cdn=global` 时优先） |
+| `@mediapipe/tasks-vision` JS + WASM | `registry.npmmirror.com` | `cdn.jsdelivr.net` / `unpkg.com` |
+| `hand_landmarker.task`（7.8 MB） | `./assets/hand_landmarker.task`（随项目自托管，官方原文件） | `storage.googleapis.com` → `hf-mirror.com` |
+| 装饰字体 | `fonts.googleapis.cn` / `fonts.gstatic.cn` | `fonts.googleapis.com`，再回退系统字体 |
+
+- 在地址后加 `?cdn=global` 可切换为海外 CDN 优先（如 `<http://127.0.0.1:8123/index.html?cdn=global>`）；资源加载失败面板也提供「切换国内 / 海外 CDN 重试」按钮。
+- 若需**完全离线部署**，把 Three.js 与 `@mediapipe/tasks-vision` 的 JS/WASM 一并下载到 `assets/`，再修改 `index.html` 的 importmap 与 `js/gestures.js` 的 `VISION_URLS` / `WASM_BASES` 为相对路径即可。
 
 ## 四、功能说明
 
@@ -104,7 +126,7 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 - 自适应粒子数：桌面自动 3800、手机自动 1500；提供高 / 中 / 低 / 自动四档手动切换。
 - `devicePixelRatio` 封顶（桌面 1.8 / 手机 1.4），`dt` 限幅 0.05 s；手机关闭 MSAA 并降低泛光强度。
 - 窗口尺寸变化重算相机距离、渲染器、像素比与后期合成尺寸。
-- CDN 加载失败时有 12 秒看门狗，显示失败原因与重载按钮，不会无限转圈。
+- CDN 加载失败时有 12 秒看门狗，显示失败原因、重载按钮与「切换国内 / 海外 CDN 重试」按钮，不会无限转圈。
 - 目标环境：Chrome / Edge 桌面版、iOS Safari / Android Chrome 等现代移动浏览器（需 WebGL2）。
 
 ## 六、部署说明（GitHub Pages）
@@ -134,7 +156,7 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 
 ## 七、已知问题
 
-1. 首次加载依赖 jsDelivr / Google Fonts / Google MediaPipe 模型 CDN；弱网或 CDN 不可达时需等待或切换网络（有超时提示）。
+1. 默认使用国内镜像与自托管手势模型，但 Three.js / MediaPipe JS+WASM 与字体仍需联网（或自行离线化）；任一源异常时会自动回退备用源，全部失败则有超时提示与 CDN 切换按钮。
 2. 真实手掌姿态下的手势识别稳定性尚未在真机多光照环境验收；建议手掌距摄像头 20–30 cm、光线充足、背景简洁；识别失败时请使用鼠标 / 键盘 / 底部工具条。
 3. iOS Safari 对 `getUserMedia` 与自动播放音频限制较严格，需用户手动点击触发；手机端手势预览窗口较小。
 4. `preserveDrawingBuffer: true` 用于可靠 PNG 导出，相比关闭时有轻微性能开销。
@@ -146,6 +168,7 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 
 - Three.js `0.160.0` — MIT
 - `@mediapipe/tasks-vision` `0.10.14` — Apache-2.0（仅手势开启时动态加载）
+- `hand_landmarker.task`（Google MediaPipe 官方模型，随项目自托管于 `assets/`）— Apache-2.0 / Google MediaPipe 模型条款
 - Google Fonts（Cinzel / Playfair Display / Cormorant Garamond / Marcellus / Ma Shan Zheng / Noto Serif SC）— SIL OFL
 
 完整声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

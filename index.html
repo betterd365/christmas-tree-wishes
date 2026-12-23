@@ -6,17 +6,28 @@
   <meta name="theme-color" content="#071528">
   <meta name="description" content="christmas-tree-wishes · 独立实现的 3D 粒子互动圣诞树，支持手势、祝福定制与本地照片挂饰。">
   <title>christmas-tree-wishes · 3D 互动圣诞树</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.cn">
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
+  <link href="https://fonts.googleapis.cn/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet"
+        onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&family=Playfair+Display:wght@500;700&display=swap'">
   <link rel="stylesheet" href="./css/style.css">
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-    }
-  }
+  <script>
+    // 默认国内镜像（npmmirror），?cdn=global 可切换海外 jsDelivr；必须在任何 module 前注入 importmap
+    (function () {
+      var globalCdn = new URLSearchParams(location.search).get('cdn') === 'global';
+      var base = globalCdn
+        ? 'https://cdn.jsdelivr.net/npm/three@0.160.0/'
+        : 'https://registry.npmmirror.com/three/0.160.0/files/';
+      var im = document.createElement('script');
+      im.type = 'importmap';
+      im.textContent = JSON.stringify({
+        imports: {
+          'three': base + 'build/three.module.js',
+          'three/addons/': base + 'examples/jsm/'
+        }
+      });
+      document.head.appendChild(im);
+    })();
   </script>
   <script>
     // CDN / 模块启动看门狗（普通脚本，ES module 失败时也能提示）
@@ -203,13 +214,14 @@
     <div class="error-card">
       <div class="error-icon">!</div>
       <h2>3D 资源加载超时</h2>
-      <p>页面依赖以下 CDN 资源，请检查网络后重试（或切换网络环境）：</p>
+      <p>页面依赖以下资源，请检查网络后重试（或切换 CDN 源）：</p>
       <ul>
-        <li>cdn.jsdelivr.net（Three.js / MediaPipe）</li>
-        <li>fonts.googleapis.com（装饰字体，失败时自动回退系统字体）</li>
-        <li>storage.googleapis.com（手势模型，仅开启手势时需要）</li>
+        <li>registry.npmmirror.com（默认：Three.js / MediaPipe JS + WASM 国内镜像）</li>
+        <li>assets/hand_landmarker.task（手势模型，随项目自托管；失败时回退 Google / hf-mirror）</li>
+        <li>fonts.googleapis.cn（装饰字体，失败自动回退系统字体）</li>
       </ul>
       <button class="btn btn-primary" onclick="location.reload()">重新加载</button>
+      <button class="btn" onclick="var u=new URL(location.href);if(u.searchParams.get('cdn')==='global')u.searchParams.delete('cdn');else u.searchParams.set('cdn','global');location.href=u.toString();">切换国内 / 海外 CDN 重试</button>
     </div>
   </div>
 

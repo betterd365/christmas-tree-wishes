@@ -1,7 +1,7 @@
 # 测试记录
 
 - 测试日期：2026-12-23
-- 测试环境：macOS / Google Chrome 159.0.8154.113 headless（SwiftShader 软件 WebGL2）/ 本地静态服务 `python3 -m http.server 8123 --bind 127.0.0.1`（现文档已统一改为 `uv run --no-project python -m http.server`，并实测 HTTP 200）
+- 测试环境：macOS / Google Chrome 159.0.8154.113 headless（SwiftShader 软件 WebGL2）/ 本地静态服务 `python3 -m http.server 8123 --bind 127.0.0.1`；另实测零 Python 的 `npx --yes serve . -l tcp://127.0.0.1:8125`，根路径与 JS/CSS 均 HTTP 200
 - 测试方式：Chrome DevTools Protocol 自动化驱动 + 截图目视检查 + 合成关键点单元测试
 - 说明：本记录只列实际执行过的项目；未实测项明确标注「待验证」。
 
@@ -28,9 +28,9 @@
 | T12 | 鼠标交互 | 通过 | 拖拽旋转无异常；滚轮缩放 zoom 1.0 → 0.763 |
 | T13 | 键盘交互 | 通过 | `Z` / `空格` / `H` 隐藏界面均生效；其余快捷键已绑定 |
 | T14 | 移动端视口与触控 | 通过（模拟） | 390×844 视口 + 触控模拟：底部工具条显示，画布 702×1519，双指捏合 zoom 0.763 → 0.6；无异常 |
-| T15 | 摄像头手势管线 | 通过（模拟摄像头） | 使用 Chrome fake device 成功加载 MediaPipe 模型并就绪（`手势已就绪：张开手掌散开 · 握拳聚合`），视频 readyState=4 |
+| T15 | 摄像头手势管线 | 通过（模拟摄像头） | 使用 Chrome fake device 成功加载本地自托管模型 `./assets/hand_landmarker.task`（HTTP 200）并就绪，6 种手势状态文案同步，视频 readyState=4 |
 | T16 | 手势分类逻辑（6 种） | 通过（合成关键点） | `classify()`：张开手掌 `open`、握拳 `fist`、V 字 `victory`、OK 捏合 `ok`、竖拇指 `thumb_up`、单指指向 `point` 全部 6/6 命中；面板图例 6 项与摄像头状态文案同步显示；虚拟摄像头下模型加载就绪，无异常 |
-| T17 | CDN 加载失败提示 | 通过 | 阻断 jsDelivr / unpkg 后约 12 秒显示「3D 资源加载超时」覆盖层与重载按钮，未无限转圈 |
+| T17 | CDN 加载失败提示 | 通过 | 阻断 CDN 后约 12 秒显示「3D 资源加载超时」覆盖层、重载按钮与「切换国内 / 海外 CDN 重试」按钮，未无限转圈 |
 
 ## 三、测试中发现并已修复的问题
 
@@ -47,6 +47,29 @@
 - 面板「控制」页手势图例渲染 6 项，摄像头小窗实时标签与状态提示联动正常。
 - 新增功能绑定：V 字切主题、OK 存 PNG、竖拇指播放/暂停音乐、单指指向连续旋转（按食指水平位置驱动 `controls.rotateBy`）；真实手掌连续旋转手感仍待真机验证。
 
+## 三-C、国内访问加速补充测试（2026-12-23 17:20，17:30 补充直连复测）
+
+> **测试环境说明**：本机开启了 VPN（系统 HTTP/SOCKS 代理 `127.0.0.1:7897` + 环境变量代理 `127.0.0.1:54691`）。首轮数据是在 VPN 代理下测得；随后用 `curl --noproxy '*'` 与 Chrome `--no-proxy-server` 绕过代理做了直连复测（默认路由 `en0` / `192.168.0.1`）。两组数据均列出，避免把代理环境误当国内直连。
+
+- `curl` 实测对比（HTTP 状态 / 耗时 / 字节）：
+
+| 资源 | VPN 代理下 | 绕过代理直连 |
+|---|---|---|
+| npmmirror · `three.module.js` | 200 / 1.73 s | 200 / 1.69 s / 1,272,972 B |
+| npmmirror · `vision_bundle.mjs` | 200 / 0.40 s | 200 / 0.52 s / 136,870 B |
+| npmmirror · `vision_wasm_internal.wasm` | 200 / 4.00 s | 200 / 4.70 s / 9,423,986 B |
+| `fonts.googleapis.cn` CSS | 200 / 1.22 s | 200 / 0.41 s |
+| `fonts.gstatic.cn` woff2 | 200 / 0.21 s | 200 / 0.35 s / 14,536 B |
+| `cdn.jsdelivr.net` · `three.module.js` | 200 / 4.40 s | 200 / 2.33 s |
+| `fonts.googleapis.com` CSS | 200 / 1.04 s | 200 / 0.38 s |
+| `storage.googleapis.com` · `hand_landmarker.task` | 200 / 4.03 s | 200 / 6.31 s / 7,819,105 B |
+| `hf-mirror.com` · `hand_landmarker.task` | 200 / 19.35 s | 308 重定向超时（25 s） |
+
+- 官方模型已自托管至 `assets/hand_landmarker.task`，SHA-256 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` 校验一致；因 `hf-mirror.com` 直连不稳定，模型回退顺序调整为「本地 → Google 官方 → hf-mirror」。
+- 浏览器端（CDP）实测：
+  - 代理环境默认加载：`__TREE_READY__=true`，外部请求仅命中 `registry.npmmirror.com`、`fonts.googleapis.cn`、`fonts.gstatic.cn`，零失败请求；`?cdn=global` 切为 jsDelivr 后同样就绪。
+  - **直连环境**（Chrome `--no-proxy-server`）：`__TREE_READY__=true`，外部请求同样仅命中上述国内源，零失败请求，截图目视正常；开启手势加载 `http://127.0.0.1:8123/assets/hand_landmarker.task`（200），状态「手势已就绪」，无需访问 Google Storage。
+
 ## 四、待验证项（未实测，不得视为已完成）
 
 | 项目 | 原因 / 建议 |
@@ -55,6 +78,6 @@
 | 真实手机浏览器（iOS Safari / Android Chrome） | 仅用桌面 Chrome 视口 + 触控模拟；真机摄像头权限、音频自动播放、刘海屏适配需真机复测 |
 | Microsoft Edge 桌面版 | 本机未安装 Edge，需用户侧复测（同 Chromium 内核，兼容性预期良好） |
 | 真机 GPU 帧率与内存 | 测试环境为 SwiftShader 软件渲染；真实 GPU 下帧率、显存与长时间运行稳定性需实测 |
-| 弱网 / 国内 CDN 访问耗时 | 当前网络下 CDN 可达；实际弱网加载时长与 Google Fonts 超时表现需用户侧验证 |
+| 纯国内无海外直连环境 / 弱网下 CDN 耗时 | 已在本机 VPN 代理与绕过代理直连两种模式实测；但本机直连仍可访问部分海外源，不同运营商与移动弱网下的真实首屏耗时仍需用户侧验收 |
 | 摄像头权限拒绝 / 无摄像头设备提示 | 代码路径已实现（`NotAllowedError` / `NotFoundError` 提示并保留其他控制方式），未在真机拒绝权限场景实测 |
 | GitHub Pages 部署与线上访问 | 按要求未自动推送或发布，无线上链接 |

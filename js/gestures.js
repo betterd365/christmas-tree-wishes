@@ -4,12 +4,23 @@
  * 连续帧防抖、缩放不变的距离阈值、GPU→CPU 回退与失败降级。
  */
 
-const VISION_URLS = [
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
-  'https://unpkg.com/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
-];
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const WASM_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const GLOBAL_CDN = new URLSearchParams(location.search).get('cdn') === 'global';
+const NPMMIRROR = 'https://registry.npmmirror.com/@mediapipe/tasks-vision/0.10.14/files';
+const JSD = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const UNPKG = 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14';
+
+// 默认国内镜像优先；?cdn=global 切换海外 CDN 优先（均保留多源回退）
+const VISION_URLS = GLOBAL_CDN
+  ? [`${JSD}/vision_bundle.mjs`, `${NPMMIRROR}/vision_bundle.mjs`, `${UNPKG}/vision_bundle.mjs`]
+  : [`${NPMMIRROR}/vision_bundle.mjs`, `${JSD}/vision_bundle.mjs`, `${UNPKG}/vision_bundle.mjs`];
+const WASM_BASES = GLOBAL_CDN
+  ? [`${JSD}/wasm`, `${NPMMIRROR}/wasm`]
+  : [`${NPMMIRROR}/wasm`, `${JSD}/wasm`];
+const GOOGLE_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+const HF_MIRROR_MODEL = 'https://hf-mirror.com/litert-community/MediaPipe-HandLandmarker-Full/resolve/main/hand_landmarker.task';
+const LOCAL_MODEL = new URL('../assets/hand_landmarker.task', import.meta.url).href;
+// 本地自托管优先；其后的回退源按实测稳定性排序（hf-mirror 直连可能重定向超时，放最后）
+const MODEL_URLS = [LOCAL_MODEL, GOOGLE_MODEL, HF_MIRROR_MODEL];
 
 export const GESTURE_META = {
   open: { label: '张开手掌', action: '散开为星云', color: '#ffd479' },
@@ -127,26 +138,34 @@ export function createGestureController(opts = {}) {
     if (landmarker) return landmarker;
     onStatus({ text: '正在加载手势模型…', tone: 'loading', active: false });
     const vision = await importVision();
-    const fileset = await vision.FilesetResolver.forVisionTasks(WASM_BASE);
-    let created;
-    try {
-      created = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
-        runningMode: 'VIDEO',
-        numHands: 1,
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.55,
-        minTrackingConfidence: 0.5,
-      });
-    } catch {
-      created = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
-        runningMode: 'VIDEO',
-        numHands: 1,
-      });
+    let lastErr;
+    for (const wasmBase of WASM_BASES) {
+      let fileset;
+      try {
+        fileset = await vision.FilesetResolver.forVisionTasks(wasmBase);
+      } catch (e) {
+        lastErr = e;
+        continue;
+      }
+      for (const modelUrl of MODEL_URLS) {
+        for (const delegate of ['GPU', 'CPU']) {
+          try {
+            landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
+              baseOptions: { modelAssetPath: modelUrl, delegate },
+              runningMode: 'VIDEO',
+              numHands: 1,
+              minHandDetectionConfidence: 0.55,
+              minHandPresenceConfidence: 0.55,
+              minTrackingConfidence: 0.5,
+            });
+            return landmarker;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+      }
     }
-    landmarker = created;
-    return landmarker;
+    throw lastErr || new Error('手势模型或 WASM 加载失败');
   }
 
   async function start() {
