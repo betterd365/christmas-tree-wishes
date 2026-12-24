@@ -3,7 +3,7 @@
  * 解码统一走 sRGB 2D 画布并按平均亮度自适应压暗，避免穿过多-pass 泛光后过曝。
  */
 
-import { LocalMedia } from './store.js';
+import { LocalMedia } from './store.js?v=20261224b';
 
 function decodeToCanvas(THREE, blob, maxAnisotropy = 4) {
   return new Promise((resolve, reject) => {

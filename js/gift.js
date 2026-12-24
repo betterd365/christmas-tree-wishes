@@ -4,13 +4,13 @@
  */
 
 import * as THREE from 'three';
-import { getTheme } from './themes.js';
-import { createEnvironment } from './environment.js';
-import { createTree } from './tree.js';
-import { createControls } from './controls.js';
-import { createPhotoManager } from './photos.js';
-import { createGiftPlay } from './gift-play.js';
-import { createGestureController } from './gestures.js';
+import { getTheme } from './themes.js?v=20261224b';
+import { createEnvironment } from './environment.js?v=20261224b';
+import { createTree } from './tree.js?v=20261224b';
+import { createControls } from './controls.js?v=20261224b';
+import { createPhotoManager } from './photos.js?v=20261224b';
+import { createGiftPlay } from './gift-play.js?v=20261224b';
+import { createGestureController } from './gestures.js?v=20261224b';
 
 // 手势 → 素材 → 动画 的唯一映射表；页面不再重复排动画按钮
 const GIFT_GESTURE_META = {

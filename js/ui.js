@@ -2,9 +2,9 @@
  * christmas-tree-wishes · 界面绑定与交互反馈
  */
 
-import { THEMES, THEME_ORDER, FONT_OPTIONS } from './themes.js';
-import { GESTURE_META } from './gestures.js';
-import { LocalMedia } from './store.js';
+import { THEMES, THEME_ORDER, FONT_OPTIONS } from './themes.js?v=20261224b';
+import { GESTURE_META } from './gestures.js?v=20261224b';
+import { LocalMedia } from './store.js?v=20261224b';
 
 const $ = (id) => document.getElementById(id);
 const SWATCHES = ['#f2fbff', '#ffe7a8', '#ffd0e6', '#9ff4ff', '#ffc478', '#d8b4ff'];

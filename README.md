@@ -81,6 +81,7 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 - 3D 主场景**完全不依赖外部 CDN**，手机浏览器与无代理国内网络下首屏更快，也避免动态 importmap 在部分移动内核上不兼容的问题。
 - 在地址后加 `?cdn=global` 可切换手势库的海外 CDN 优先（如 `<http://127.0.0.1:8123/index.html?cdn=global>`）；初始化失败面板会显示诊断信息，并提供「切换手势库 CDN 重试」按钮。
 - 若需**完全离线部署**，再把 `@mediapipe/tasks-vision` 的 JS/WASM 下载到 `assets/`，修改 `js/gestures.js` 的 `VISION_URLS` / `WASM_BASES` 为相对路径，并移除 `index.html` 的字体 `<link>` 即可。
+- 自研 CSS / JS 引用统一带 `?v=20261224b` 版本参数，避免静态托管 / CDN 的 `immutable` 长缓存导致新旧模块混用（例如旧 `photos.js` 缺少新函数而报 `addStaticPhoto is not a function`）。以后每次修改前端代码，同步递增所有 `v=` 版本号即可。
 
 ## 四、功能说明
 

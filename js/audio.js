@@ -2,7 +2,7 @@
  * christmas-tree-wishes · 本地背景音乐（仅浏览器 IndexedDB，不上传）
  */
 
-import { LocalMedia } from './store.js';
+import { LocalMedia } from './store.js?v=20261224b';
 
 export function createAudioManager(opts = {}) {
   const audio = new Audio();

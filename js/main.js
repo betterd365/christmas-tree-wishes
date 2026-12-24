@@ -4,15 +4,15 @@
  */
 
 import * as THREE from 'three';
-import { getTheme, THEMES, THEME_ORDER } from './themes.js';
-import { DEFAULT_STATE, loadLocalSettings, saveLocalSettings, encodeShareState, decodeShareState } from './store.js';
-import { createEnvironment } from './environment.js';
-import { createTree } from './tree.js';
-import { createControls } from './controls.js';
-import { createPhotoManager } from './photos.js';
-import { createAudioManager } from './audio.js';
-import { createGestureController } from './gestures.js';
-import { createUI } from './ui.js';
+import { getTheme, THEMES, THEME_ORDER } from './themes.js?v=20261224b';
+import { DEFAULT_STATE, loadLocalSettings, saveLocalSettings, encodeShareState, decodeShareState } from './store.js?v=20261224b';
+import { createEnvironment } from './environment.js?v=20261224b';
+import { createTree } from './tree.js?v=20261224b';
+import { createControls } from './controls.js?v=20261224b';
+import { createPhotoManager } from './photos.js?v=20261224b';
+import { createAudioManager } from './audio.js?v=20261224b';
+import { createGestureController } from './gestures.js?v=20261224b';
+import { createUI } from './ui.js?v=20261224b';
 
 function detectMobile() {
   const coarse = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;

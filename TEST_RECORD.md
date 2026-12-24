@@ -147,6 +147,13 @@
   - 冰雪世界下三张照片点击心意 3/3、树顶星许愿提交、散开为星云（spread 0.75）与聚合回正（2.6 s 后 spread < 0.05）、愿望星持久化；
   - 手机端 390×844 主题轮换与祝福/工具条排版正常；零运行时异常、零失败请求。
 
+## 三-K、线上旧版 JS 强缓存导致的版本错配修复（2026-12-24 10:50，`master` 分支）
+
+- 线上故障：手机打开 `https://demo.fover.top/christmas-tree-wishes/gift.html` 出现「3D 场景初始化超时」，诊断 `Uncaught TypeError: photos.addStaticPhoto is not a function`。
+- 根因核实：线上 `gift.html`、`js/photos.js`、`js/themes.js` 与本地逐字节一致（`diff` 无差异），但托管服务对无版本号静态 JS 返回 `cache-control: public, max-age=2592000, immutable`、`cf-cache-status: HIT`。手机此前缓存了旧版 `js/photos.js`，新版 `gift.js` 导入旧模块导致缺少 `addStaticPhoto`。非代码逻辑缺陷，是 30 天不可变强缓存引起的版本错配。
+- 修复：给所有自研 JS / CSS 引用统一加版本参数 `?v=20261224b`——`index.html`、`gift.html` 的入口 CSS/JS，以及 `js/gift.js`、`js/main.js`、`js/photos.js`、`js/audio.js`、`js/ui.js` 内的相对模块 import（Three.js vendor 与 importmap 保持不变，避免多实例）。后续每次改代码只需递增该版本号即可绕过旧缓存。
+- 回归（Chrome headless + CDP，并用请求拦截模拟手机里存在旧版无参数 `js/photos.js`）：礼物版三张照片全部加载、11 个自研 JS/CSS 请求全部带版本号、零 HTTP 失败；通用版 3D 场景与冰雪世界主题切换正常；零运行时异常。
+
 ## 四、待验证项（未实测，不得视为已完成）
 
 | 项目 | 原因 / 建议 |
