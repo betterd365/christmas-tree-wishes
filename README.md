@@ -19,7 +19,8 @@
 christmas-tree-wishes/
 ├── index.html                 # 入口页面、国内优先 importmap、CDN 看门狗
 ├── assets/
-│   └── hand_landmarker.task   # 官方 MediaPipe 手势模型（7.8 MB，自托管，免 Google Storage）
+│   ├── hand_landmarker.task   # 官方 MediaPipe 手势模型（7.8 MB，自托管，免 Google Storage）
+│   └── vendor/three/          # Three.js 0.160.0 核心与后期处理（11 个文件，1.3 MB，自托管）
 ├── css/style.css              # 响应式玻璃拟态界面与祝福排版
 ├── js/
 │   ├── main.js                # 启动、主循环、PNG 合成导出、分享链接、快捷键
@@ -66,13 +67,14 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 
 | 资源 | 默认源（国内优先） | 回退源 |
 |---|---|---|
-| Three.js 0.160.0 | `registry.npmmirror.com`（npm 淘宝镜像） | `cdn.jsdelivr.net`（加 `?cdn=global` 时优先） |
-| `@mediapipe/tasks-vision` JS + WASM | `registry.npmmirror.com` | `cdn.jsdelivr.net` / `unpkg.com` |
+| Three.js 0.160.0（核心 + 后期处理） | `./assets/vendor/three/`（随项目自托管，静态 importmap） | 不需要 CDN |
+| `@mediapipe/tasks-vision` JS + WASM | `registry.npmmirror.com` | `cdn.jsdelivr.net` / `unpkg.com`（`?cdn=global` 时优先） |
 | `hand_landmarker.task`（7.8 MB） | `./assets/hand_landmarker.task`（随项目自托管，官方原文件） | `storage.googleapis.com` → `hf-mirror.com` |
 | 装饰字体 | `fonts.googleapis.cn` / `fonts.gstatic.cn` | `fonts.googleapis.com`，再回退系统字体 |
 
-- 在地址后加 `?cdn=global` 可切换为海外 CDN 优先（如 `<http://127.0.0.1:8123/index.html?cdn=global>`）；资源加载失败面板也提供「切换国内 / 海外 CDN 重试」按钮。
-- 若需**完全离线部署**，把 Three.js 与 `@mediapipe/tasks-vision` 的 JS/WASM 一并下载到 `assets/`，再修改 `index.html` 的 importmap 与 `js/gestures.js` 的 `VISION_URLS` / `WASM_BASES` 为相对路径即可。
+- 3D 主场景**完全不依赖外部 CDN**，手机浏览器与无代理国内网络下首屏更快，也避免动态 importmap 在部分移动内核上不兼容的问题。
+- 在地址后加 `?cdn=global` 可切换手势库的海外 CDN 优先（如 `<http://127.0.0.1:8123/index.html?cdn=global>`）；初始化失败面板会显示诊断信息，并提供「切换手势库 CDN 重试」按钮。
+- 若需**完全离线部署**，再把 `@mediapipe/tasks-vision` 的 JS/WASM 下载到 `assets/`，修改 `js/gestures.js` 的 `VISION_URLS` / `WASM_BASES` 为相对路径，并移除 `index.html` 的字体 `<link>` 即可。
 
 ## 四、功能说明
 
@@ -126,7 +128,7 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 - 自适应粒子数：桌面自动 3800、手机自动 1500；提供高 / 中 / 低 / 自动四档手动切换。
 - `devicePixelRatio` 封顶（桌面 1.8 / 手机 1.4），`dt` 限幅 0.05 s；手机关闭 MSAA 并降低泛光强度。
 - 窗口尺寸变化重算相机距离、渲染器、像素比与后期合成尺寸。
-- CDN 加载失败时有 12 秒看门狗，显示失败原因、重载按钮与「切换国内 / 海外 CDN 重试」按钮，不会无限转圈。
+- 初始化失败时有 12 秒看门狗，显示依赖清单、捕获到的具体错误诊断、重载按钮与「切换手势库 CDN 重试」按钮，不会无限转圈。
 - 目标环境：Chrome / Edge 桌面版、iOS Safari / Android Chrome 等现代移动浏览器（需 WebGL2）。
 
 ## 六、部署说明（GitHub Pages）
@@ -147,7 +149,8 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 4. 等待约 1 分钟，访问 `https://<你的用户名>.github.io/christmas-tree-wishes/`（HTTPS 下摄像头权限可用）。
 5. 发布前检查清单：
    - 发布根目录包含 `index.html` ✅
-   - 所有资源使用 `./css/...`、`./js/...` 相对路径，无盘符或绝对路径 ✅
+   - 所有资源使用 `./css/...`、`./js/...`、`./assets/...` 相对路径，无盘符或绝对路径 ✅
+   - `assets/vendor/three/`（11 个文件）与 `assets/hand_landmarker.task` 已一并上传 ✅
    - 第三方依赖授权见 `THIRD_PARTY_NOTICES.md` ✅
    - 页面无账号、密钥、个人路径等隐私信息 ✅
    - 仓库若需私有，GitHub Pages 私有仓库需付费计划；公开仓库则任何人都可访问源码与分享链接内容

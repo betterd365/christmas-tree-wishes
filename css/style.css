@@ -288,6 +288,13 @@ body.ui-hidden #ui-toggle { display: block !important; }
 .error-card h2 { margin: 0 0 10px; font-size: 18px; }
 .error-card p, .error-card li { font-size: 13px; opacity: .75; line-height: 1.7; }
 .error-card ul { text-align: left; padding-left: 20px; margin: 12px 0 20px; }
+.error-detail {
+  margin: -8px 0 16px; padding: 8px 10px; border-radius: 8px;
+  background: rgba(255, 120, 120, .08); border: 1px solid rgba(255, 120, 120, .2);
+  font-size: 11px !important; opacity: .9 !important; word-break: break-all;
+  text-align: left; color: #ffb3b3;
+}
+.error-detail[hidden] { display: none; }
 
 /* 移动端适配 */
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {

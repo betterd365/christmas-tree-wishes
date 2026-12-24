@@ -1,6 +1,6 @@
 # 测试记录
 
-- 测试日期：2026-12-23
+- 测试日期：2026-12-23（2026-12-24 补充手机端超时修复复测）
 - 测试环境：macOS / Google Chrome 159.0.8154.113 headless（SwiftShader 软件 WebGL2）/ 本地静态服务 `python3 -m http.server 8123 --bind 127.0.0.1`；另实测零 Python 的 `npx --yes serve . -l tcp://127.0.0.1:8125`，根路径与 JS/CSS 均 HTTP 200
 - 测试方式：Chrome DevTools Protocol 自动化驱动 + 截图目视检查 + 合成关键点单元测试
 - 说明：本记录只列实际执行过的项目；未实测项明确标注「待验证」。
@@ -70,12 +70,22 @@
   - 代理环境默认加载：`__TREE_READY__=true`，外部请求仅命中 `registry.npmmirror.com`、`fonts.googleapis.cn`、`fonts.gstatic.cn`，零失败请求；`?cdn=global` 切为 jsDelivr 后同样就绪。
   - **直连环境**（Chrome `--no-proxy-server`）：`__TREE_READY__=true`，外部请求同样仅命中上述国内源，零失败请求，截图目视正常；开启手势加载 `http://127.0.0.1:8123/assets/hand_landmarker.task`（200），状态「手势已就绪」，无需访问 Google Storage。
 
+## 三-D、手机端线上初始化超时排查与修复（2026-12-24 09:00）
+
+- 现象：用户手机访问 `https://demo.fover.top/christmas-tree-wishes/` 出现「3D 资源加载超时」覆盖层；线上 `index.html`（11,831 B）与本地修复前一致，`js/`、`css/`、`assets/hand_landmarker.task` 均 HTTP 200。
+- **线上复现（Chrome `--no-proxy-server` + 390×844 手机视口，未做任何代理）**：10 个本地 JS 模块全部 200（说明动态 importmap 在 Chrome 下已生效），唯一失败请求为 `https://registry.npmmirror.com/three/0.160.0/files/build/three.module.js` → `net::ERR_FAILED`（curl 直连同 URL 为 200 且 CORS 头正常，属浏览器侧网络 / TLS 差异），导致 `three` 模块加载失败、12 秒看门狗触发。
+- 原因结论：**直接原因是外部 CDN 的 Three.js 在用户实际网络 / 浏览器下加载失败**；同时上一轮为支持 `?cdn=global` 改为动态注入 importmap，对部分移动内核仍有兼容风险，故一并改回静态 importmap + 本地自托管，双保险。
+- 修复：
+  1. 将 Three.js 0.160.0 核心与 4 个后期处理及其依赖（共 11 个文件、1,303,011 字节）递归下载到 `assets/vendor/three/`，恢复**静态 importmap** 指向本地相对路径，3D 主场景不再依赖任何外部 CDN。
+  2. 看门狗增加 `error` / `unhandledrejection` 捕获，失败面板显示具体诊断信息；`?cdn=global` 仅切换手势库 CDN 顺序。
+- 实测（Chrome `--no-proxy-server` + 手机视口 390×844 / DPR 2）：11/11 vendor 文件 200，外部请求仅 `fonts.googleapis.cn` / `fonts.gstatic.cn`，零失败请求，`__TREE_READY__=true`，错误面板隐藏，截图视觉正常；桌面全量回归（主题、散开聚合、分享还原、键盘/鼠标/触控、手势分类）全部通过。
+
 ## 四、待验证项（未实测，不得视为已完成）
 
 | 项目 | 原因 / 建议 |
 |---|---|
 | 真实手掌手势识别稳定性（含 6 种新手势） | 仅用虚拟摄像头与合成关键点验证；需在真实摄像头、不同光照 / 距离 / 手型下验收连续帧防抖与 6 种手势的互斥准确率 |
-| 真实手机浏览器（iOS Safari / Android Chrome） | 仅用桌面 Chrome 视口 + 触控模拟；真机摄像头权限、音频自动播放、刘海屏适配需真机复测 |
+| 真实手机浏览器（iOS Safari / Android Chrome / 微信内置浏览器） | 仅用桌面 Chrome 手机视口 + 触控模拟；本次已消除动态 importmap 兼容风险，但仍需在用户手机上重新部署后确认真机 WebGL2、摄像头权限、音频自动播放与刘海屏适配 |
 | Microsoft Edge 桌面版 | 本机未安装 Edge，需用户侧复测（同 Chromium 内核，兼容性预期良好） |
 | 真机 GPU 帧率与内存 | 测试环境为 SwiftShader 软件渲染；真实 GPU 下帧率、显存与长时间运行稳定性需实测 |
 | 纯国内无海外直连环境 / 弱网下 CDN 耗时 | 已在本机 VPN 代理与绕过代理直连两种模式实测；但本机直连仍可访问部分海外源，不同运营商与移动弱网下的真实首屏耗时仍需用户侧验收 |

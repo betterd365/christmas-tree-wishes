@@ -17,14 +17,14 @@
 
 | 依赖 | 版本 | 许可 | 用途 | 加载方式 |
 |---|---|---|---|---|
-| Three.js | 0.160.0 | MIT | 3D 场景、粒子、后期泛光 | npmmirror（国内默认）/ jsDelivr（`?cdn=global`），ES module + importmap |
+| Three.js | 0.160.0 | MIT | 3D 场景、粒子、后期泛光 | 随项目自托管于 `assets/vendor/three/`（核心 + 4 个后期处理及依赖，共 11 个文件、1.30 MB；源自 npmmirror 的官方 0.160.0 包，静态 importmap） |
 | `@mediapipe/tasks-vision` | 0.10.14 | Apache-2.0 | 手部关键点检测 | 开启手势时动态 import；npmmirror 优先，jsDelivr / unpkg 回退；WASM 同源 |
 | `hand_landmarker.task` | float16/1 | Apache-2.0（并遵循 Google MediaPipe 模型条款） | 手部 21 关键点检测模型 | 随项目自托管于 `assets/hand_landmarker.task`（7,819,105 字节）；失败时回退 storage.googleapis.com / hf-mirror.com，仅手势开启时加载 |
 | Google Fonts | — | SIL Open Font License 1.1 | Cinzel / Playfair Display / Cormorant Garamond / Marcellus / Ma Shan Zheng / Noto Serif SC | fonts.googleapis.cn（国内默认）/ fonts.googleapis.com，失败自动回退系统字体 |
 
-各库版权归各自作者所有；本项目不重新分发其源码，仅在浏览器中通过 CDN 引用。
+各库版权归各自作者所有；Three.js 与 MediaPipe 官方模型文件随项目原样自托管（不修改源码），其余依赖在浏览器中通过 CDN 引用，均遵循对应许可与署名要求。
 
-自托管模型说明：`assets/hand_landmarker.task` 为 Google 官方发布的原始文件，未做任何修改，SHA-256 为
+自托管文件说明：`assets/hand_landmarker.task` 为 Google 官方发布的原始文件，未做任何修改，SHA-256 为
 `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1`（与官方字节一致），用于避免国内直连 Google Storage 缓慢；其使用仍受 Google MediaPipe 模型条款约束（不得用于监控 / 身份识别或生命攸关决策）。若需完全离线部署，请自行在本地保存其余依赖并遵守对应许可与署名要求。
 
 ## 3. 用户数据

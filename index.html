@@ -11,31 +11,39 @@
   <link href="https://fonts.googleapis.cn/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet"
         onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:wght@500;600&family=Marcellus&family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700&family=Playfair+Display:wght@500;700&display=swap'">
   <link rel="stylesheet" href="./css/style.css">
-  <script>
-    // 默认国内镜像（npmmirror），?cdn=global 可切换海外 jsDelivr；必须在任何 module 前注入 importmap
-    (function () {
-      var globalCdn = new URLSearchParams(location.search).get('cdn') === 'global';
-      var base = globalCdn
-        ? 'https://cdn.jsdelivr.net/npm/three@0.160.0/'
-        : 'https://registry.npmmirror.com/three/0.160.0/files/';
-      var im = document.createElement('script');
-      im.type = 'importmap';
-      im.textContent = JSON.stringify({
-        imports: {
-          'three': base + 'build/three.module.js',
-          'three/addons/': base + 'examples/jsm/'
-        }
-      });
-      document.head.appendChild(im);
-    })();
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three/build/three.module.js",
+      "three/addons/": "./assets/vendor/three/examples/jsm/"
+    }
+  }
   </script>
   <script>
-    // CDN / 模块启动看门狗（普通脚本，ES module 失败时也能提示）
+    // 模块启动看门狗（普通脚本，ES module / WebGL 失败时也能提示具体原因）
     window.__TREE_READY__ = false;
+    window.__TREE_LOAD_ERROR__ = '';
+    window.addEventListener('error', function (e) {
+      if (!window.__TREE_LOAD_ERROR__) {
+        window.__TREE_LOAD_ERROR__ = String(e.message || (e.target && (e.target.src || e.target.href)) || '未知错误').slice(0, 300);
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      if (!window.__TREE_LOAD_ERROR__) {
+        window.__TREE_LOAD_ERROR__ = String((e.reason && e.reason.message) || e.reason || '未知错误').slice(0, 300);
+      }
+    });
     window.addEventListener('DOMContentLoaded', function () {
       var timer = setTimeout(function () {
         if (window.__TREE_READY__) return;
         var box = document.getElementById('cdn-error');
+        var detail = document.getElementById('cdn-error-detail');
+        if (detail) {
+          detail.textContent = window.__TREE_LOAD_ERROR__
+            ? '诊断信息：' + window.__TREE_LOAD_ERROR__
+            : '诊断信息：12 秒内未完成初始化，请检查浏览器是否支持 WebGL2 / ES Module，或网络是否受限';
+          detail.hidden = false;
+        }
         if (box) box.hidden = false;
       }, 12000);
       window.__TREE_WATCHDOG__ = timer;
@@ -213,15 +221,17 @@
   <div class="error-overlay" id="cdn-error" hidden>
     <div class="error-card">
       <div class="error-icon">!</div>
-      <h2>3D 资源加载超时</h2>
+      <h2>3D 场景初始化超时</h2>
       <p>页面依赖以下资源，请检查网络后重试（或切换 CDN 源）：</p>
       <ul>
-        <li>registry.npmmirror.com（默认：Three.js / MediaPipe JS + WASM 国内镜像）</li>
+        <li>assets/vendor/three/（Three.js 核心与后期处理，随项目自托管）</li>
         <li>assets/hand_landmarker.task（手势模型，随项目自托管；失败时回退 Google / hf-mirror）</li>
+        <li>registry.npmmirror.com / cdn.jsdelivr.net（MediaPipe JS + WASM，仅开启手势时加载）</li>
         <li>fonts.googleapis.cn（装饰字体，失败自动回退系统字体）</li>
       </ul>
+      <p class="error-detail" id="cdn-error-detail" hidden></p>
       <button class="btn btn-primary" onclick="location.reload()">重新加载</button>
-      <button class="btn" onclick="var u=new URL(location.href);if(u.searchParams.get('cdn')==='global')u.searchParams.delete('cdn');else u.searchParams.set('cdn','global');location.href=u.toString();">切换国内 / 海外 CDN 重试</button>
+      <button class="btn" onclick="var u=new URL(location.href);if(u.searchParams.get('cdn')==='global')u.searchParams.delete('cdn');else u.searchParams.set('cdn','global');location.href=u.toString();">切换手势库 CDN 重试</button>
     </div>
   </div>
 
