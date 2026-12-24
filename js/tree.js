@@ -438,7 +438,7 @@ export function createTree(THREE, scene, theme, opts = {}) {
     }
 
     if (topper) {
-      topper.rotation.y = elapsed * 0.45;
+      topper.rotation.y = Math.sin(elapsed * 0.45) * 0.35; // 轻摆而非整圈自转，避免树顶星侧转时变成细线
       const pulse = 1 + Math.sin(elapsed * (r.breath * 1.6 + 0.6)) * 0.06;
       const base = currentTheme.star.scale * 0.60;
       topper.scale.setScalar(base * pulse * (1 - spread * 0.3));

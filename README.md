@@ -17,13 +17,18 @@
 
 ```text
 christmas-tree-wishes/
-├── index.html                 # 入口页面、国内优先 importmap、CDN 看门狗
+├── index.html                 # 通用版入口、静态 importmap、看门狗
+├── gift.html                  # 礼物版入口（安安 & 谦谦专属）
 ├── assets/
 │   ├── hand_landmarker.task   # 官方 MediaPipe 手势模型（7.8 MB，自托管，免 Google Storage）
-│   └── vendor/three/          # Three.js 0.160.0 核心与后期处理（11 个文件，1.3 MB，自托管）
-├── css/style.css              # 响应式玻璃拟态界面与祝福排版
+│   ├── vendor/three/          # Three.js 0.160.0 核心与后期处理（11 个文件，1.3 MB，自托管）
+│   └── gift/                  # 礼物版素材：3 张照片 + 原创八音盒（仅 gift-for-daughters 分支）
+├── css/
+│   ├── style.css              # 响应式玻璃拟态界面与祝福排版
+│   └── gift.css               # 礼物版暖金封面、名牌与长祝福排版
 ├── js/
-│   ├── main.js                # 启动、主循环、PNG 合成导出、分享链接、快捷键
+│   ├── main.js                # 通用版启动、主循环、PNG 合成导出、分享链接、快捷键
+│   ├── gift.js                # 礼物版开场仪式、三张照片定位、内置八音盒与主题切换
 │   ├── themes.js              # 5 套主题参数（树形、粒子、配色、光照、节奏）
 │   ├── tree.js                # 程序化粒子树、散开/聚合、树顶星与 3D 挂饰
 │   ├── environment.js         # 着色器天幕、极光、雪花、光斑、网格、泛光
@@ -159,7 +164,7 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 
 ## 七、已知问题
 
-1. 默认使用国内镜像与自托管手势模型，但 Three.js / MediaPipe JS+WASM 与字体仍需联网（或自行离线化）；任一源异常时会自动回退备用源，全部失败则有超时提示与 CDN 切换按钮。
+1. Three.js 与手势模型已随项目自托管，3D 主场景不依赖外部 CDN；MediaPipe JS+WASM（仅开启手势时）与装饰字体仍走国内镜像并保留多源回退，全部失败则有超时提示与 CDN 切换按钮。
 2. 真实手掌姿态下的手势识别稳定性尚未在真机多光照环境验收；建议手掌距摄像头 20–30 cm、光线充足、背景简洁；识别失败时请使用鼠标 / 键盘 / 底部工具条。
 3. iOS Safari 对 `getUserMedia` 与自动播放音频限制较严格，需用户手动点击触发；手机端手势预览窗口较小。
 4. `preserveDrawingBuffer: true` 用于可靠 PNG 导出，相比关闭时有轻微性能开销。
@@ -175,3 +180,16 @@ uv run --no-project python -m http.server 8123 --bind 127.0.0.1
 - Google Fonts（Cinzel / Playfair Display / Cormorant Garamond / Marcellus / Ma Shan Zheng / Noto Serif SC）— SIL OFL
 
 完整声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+
+## 九、礼物版（安安 & 谦谦专属，仅 `gift-for-daughters` 分支）
+
+入口：`gift.html`（通用版 `index.html` 保持不变）。本地启动方式与第三节相同，打开 <http://127.0.0.1:8123/gift.html>。
+
+- **开场仪式**：封面「拆开礼物」→ 粒子从星云聚成圣诞树 → 三张照片依次点亮 → 暖金八音盒淡入 → 父母祝福浮现。
+- **照片**：`assets/gift/anan.jpg`（安安）、`qianqian.jpg`（谦谦）、`family.jpg`（爸爸妈妈和我们），带暖光相框与名字小牌，均为随页面提供的静态资源，不写入 IndexedDB、不上传第三方。
+- **祝福**：父母原话一字不改，分为两行，称呼「致 安安 & 谦谦」。
+- **音乐**：`assets/gift/music-box.m4a`，本项目原创合成的 52.9 秒八音盒旋律（C 大调、76 BPM、循环播放），无第三方版权；支持暂停 / 继续与淡入淡出。
+- **风格**：默认「经典金色」，一键切换「粉色梦幻」；两套主题均配暖光相框与对应色温的名牌。
+- **交互**：拖拽旋转、滚轮缩放、手机单指旋转 / 双指缩放、散开 / 聚合、回正视角、保存含祝福文字的 PNG。礼物版有意隐藏定制面板与摄像头手势，避免孩子误改。
+- **隐私提醒**：照片与音乐随礼物页面一起呈现，任何拿到链接的人都能看到，请勿公开分享链接；如需更私密，可离线打包整个目录拷贝给家人，或部署在需密码访问的环境。
+- **照片 / 音乐版权**：由用户本人提供与本项目原创生成，仅用于这份家庭礼物，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。

@@ -1,0 +1,159 @@
+/* christmas-tree-wishes · 送给安安 & 谦谦的礼物版样式 */
+
+:root {
+  --gift-gold: #f3d394;
+  --gift-warm: #ffebc7;
+  --gift-ink: #1a1108;
+}
+html[data-gift-theme="rose"] { --gift-gold: #ffc9dc; --gift-warm: #fff0f5; }
+
+body { background: #120c06; }
+body.gift-ui-hidden .gift-header,
+body.gift-ui-hidden .gift-dock { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+
+.gift-header {
+  position: fixed; top: 18px; left: 22px; right: 22px; z-index: 8;
+  display: flex; align-items: center; justify-content: space-between;
+  pointer-events: none;
+}
+.gift-header > * { pointer-events: auto; }
+.gift-brand {
+  display: flex; align-items: center; gap: 9px;
+  font-family: "Ma Shan Zheng", "Noto Serif SC", "Songti SC", serif;
+  font-size: 20px; letter-spacing: .09em; color: var(--gift-warm);
+  text-shadow: 0 2px 18px rgba(0,0,0,.9), 0 0 24px rgba(255,195,110,.25);
+}
+.gift-brand-star { color: var(--gift-gold); font-size: 16px; }
+.gift-actions { display: flex; gap: 8px; }
+.gift-actions .btn {
+  background: rgba(28, 19, 10, .58);
+  border-color: rgba(243, 211, 148, .36);
+  color: var(--gift-warm);
+  backdrop-filter: blur(10px);
+  letter-spacing: .04em;
+}
+.gift-actions .btn:hover { border-color: var(--gift-gold); background: rgba(58, 39, 19, .72); }
+.gift-actions .btn.on { background: rgba(243, 211, 148, .22); border-color: var(--gift-gold); }
+
+/* 长祝福排版：完整呈现父母原话，不遮挡照片 */
+.gift-blessing {
+  left: 50%; bottom: calc(68px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(92vw, 900px);
+  padding: 12px 20px;
+  pointer-events: none; cursor: default;
+  opacity: 0; transition: opacity 1.4s ease;
+  background: radial-gradient(ellipse at center, rgba(12, 7, 3, .80) 0%, rgba(12, 7, 3, 0) 78%);
+}
+.gift-blessing.visible { opacity: 1; }
+.gift-blessing .blessing-dedication {
+  font-family: "Ma Shan Zheng", "Noto Serif SC", serif;
+  font-size: clamp(17px, 2vw, 25px);
+  letter-spacing: .20em; opacity: 1;
+  color: var(--gift-gold);
+  margin-bottom: 10px;
+  text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 20px rgba(255,190,100,.35);
+}
+.gift-blessing .blessing-line1,
+.gift-blessing .blessing-line2 {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-size: clamp(13px, 1.32vw, 18px);
+  font-weight: 500; letter-spacing: .035em;
+  line-height: 1.78;
+  color: var(--gift-warm);
+  text-shadow: 0 2px 14px rgba(0,0,0,.95), 0 0 22px rgba(255,195,110,.20);
+}
+.gift-blessing .blessing-line2 { margin-top: 6px; opacity: .97; }
+
+.gift-dock {
+  position: fixed; bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%; transform: translateX(-50%); z-index: 8;
+  display: flex; align-items: center; gap: 8px;
+}
+.gift-dock .btn {
+  background: rgba(28, 19, 10, .58);
+  border-color: rgba(243, 211, 148, .32);
+  color: var(--gift-warm);
+  backdrop-filter: blur(10px);
+}
+.gift-hint { font-size: 11px; opacity: .6; margin-left: 6px; white-space: nowrap; }
+
+/* 开场礼物封面 */
+.gift-cover {
+  position: fixed; inset: 0; z-index: 40;
+  display: grid; place-items: center; padding: 24px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(46, 29, 13, .90) 0%, rgba(9, 6, 3, .97) 72%);
+  backdrop-filter: blur(7px);
+  transition: opacity .95s ease, visibility .95s ease;
+}
+.gift-cover.opened { opacity: 0; visibility: hidden; pointer-events: none; }
+.cover-card {
+  max-width: 460px; width: 100%; text-align: center;
+  padding: 42px 32px 32px;
+  border-radius: 20px;
+  border: 1px solid rgba(243, 211, 148, .38);
+  background: linear-gradient(160deg, rgba(54, 36, 18, .76), rgba(20, 13, 7, .88));
+  box-shadow: 0 26px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255, 235, 190, .18);
+}
+.cover-star {
+  font-size: 30px; color: var(--gift-gold);
+  text-shadow: 0 0 26px rgba(255, 200, 110, .75);
+  margin-bottom: 14px;
+  animation: coverGlow 3.2s ease-in-out infinite;
+}
+@keyframes coverGlow {
+  0%, 100% { opacity: .78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.09); }
+}
+.cover-kicker {
+  font-size: 11px; letter-spacing: .32em; color: var(--gift-gold); opacity: .78;
+  margin-bottom: 14px;
+}
+.cover-title {
+  margin: 0 0 12px;
+  font-family: "Ma Shan Zheng", "Noto Serif SC", serif;
+  font-size: clamp(32px, 7vw, 46px); font-weight: 400;
+  letter-spacing: .10em; color: var(--gift-warm);
+  text-shadow: 0 0 28px rgba(255, 195, 110, .35);
+}
+.cover-sub {
+  margin: 0 0 28px; font-size: 14px; line-height: 1.8;
+  color: rgba(255, 235, 199, .78);
+}
+.cover-btn {
+  min-width: 176px; padding: 12px 26px; font-size: 15px;
+  letter-spacing: .18em;
+  background: rgba(243, 211, 148, .24);
+  border-color: var(--gift-gold);
+  color: #fff4dc;
+  box-shadow: 0 0 30px rgba(243, 211, 148, .18);
+}
+.cover-btn:hover { background: rgba(243, 211, 148, .36); box-shadow: 0 0 36px rgba(243, 211, 148, .30); }
+.cover-btn:disabled { opacity: .6; cursor: wait; }
+.cover-note {
+  margin-top: 22px; font-size: 11px; line-height: 1.6;
+  color: rgba(255, 235, 199, .48);
+}
+
+/* 手机适配 */
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .gift-header {
+    top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px;
+    flex-direction: column; align-items: flex-start; gap: 8px;
+  }
+  .gift-brand { font-size: 16px; }
+  .gift-actions { align-self: flex-end; gap: 6px; }
+  .gift-actions .btn { padding: 6px 9px; font-size: 11px; }
+  .gift-blessing {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+    width: 94vw; padding: 10px 10px;
+  }
+  .gift-blessing .blessing-dedication { font-size: 17px; margin-bottom: 8px; }
+  .gift-blessing .blessing-line1,
+  .gift-blessing .blessing-line2 {
+    font-size: clamp(12px, 3.25vw, 15px); line-height: 1.66; letter-spacing: .01em;
+  }
+  .gift-dock .gift-hint { display: none; }
+  .gift-dock .btn { padding: 7px 12px; font-size: 12px; }
+  .cover-card { padding: 34px 24px 26px; }
+}
