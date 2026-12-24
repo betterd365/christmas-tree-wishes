@@ -299,7 +299,7 @@ export function createEnvironment(THREE, scene, camera, renderer, theme, opts = 
         pointLights[i].intensity = cfg.intensity;
       }
     });
-    bloomPass.strength = isMobile ? 0.42 : (next.id === 'cyber' ? 0.72 : 0.62);
+    bloomPass.strength = isMobile ? 0.42 : (next.id === 'cyber' ? 0.72 : next.id === 'spring' ? 0.68 : next.id === 'frost' ? 0.56 : 0.62);
   }
 
   function update(dt, elapsed) {

@@ -83,6 +83,45 @@ function createSpriteTexture(THREE, type) {
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(mid - 6, mid - 15); ctx.lineTo(mid - 6, mid + 15);
     ctx.moveTo(mid + 6, mid - 15); ctx.lineTo(mid + 6, mid + 15); ctx.stroke();
+  } else if (type === 'snowflake') {
+    const g = ctx.createRadialGradient(mid, mid, 1, mid, mid, mid);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.35, 'rgba(235,250,255,0.42)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+    ctx.save(); ctx.translate(mid, mid);
+    ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+    ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -36); ctx.stroke();
+      ctx.lineWidth = 2;
+      for (const [y, len] of [[-16, 9], [-26, 7]]) {
+        ctx.beginPath();
+        ctx.moveTo(0, y); ctx.lineTo(-len, y - len * 0.7);
+        ctx.moveTo(0, y); ctx.lineTo(len, y - len * 0.7);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 3.2;
+      ctx.restore();
+    }
+    ctx.restore();
+  } else if (type === 'spark') {
+    const g = ctx.createRadialGradient(mid, mid, 1, mid, mid, mid);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.26, 'rgba(255,244,214,0.72)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(mid, 6); ctx.lineTo(mid + 5, mid - 5); ctx.lineTo(size - 6, mid);
+    ctx.lineTo(mid + 5, mid + 5); ctx.lineTo(mid, size - 6);
+    ctx.lineTo(mid - 5, mid + 5); ctx.lineTo(6, mid); ctx.lineTo(mid - 5, mid - 5);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    for (const [dx, dy] of [[-22, -18], [20, -22], [-19, 21], [22, 18]]) {
+      ctx.beginPath(); ctx.arc(mid + dx, mid + dy, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
   } else { // voxel
     const g = ctx.createRadialGradient(mid, mid, 2, mid, mid, mid);
     g.addColorStop(0, 'rgba(255,255,255,0.8)');
@@ -130,6 +169,8 @@ function createTopper(THREE, theme) {
   else if (shape === 'rose') { points = 6; outer = 1.25; inner = 0.58; }
   else if (shape === 'oriental') { points = 4; outer = 1.4; inner = 0.44; }
   else if (shape === 'neon') { points = 4; outer = 1.4; inner = 0.28; }
+  else if (shape === 'frost6') { points = 6; outer = 1.38; inner = 0.24; }
+  else if (shape === 'spring') { points = 8; outer = 1.32; inner = 0.56; }
 
   const starMat = new THREE.MeshBasicMaterial({
     color: p.star,
@@ -141,12 +182,12 @@ function createTopper(THREE, theme) {
   group.add(star);
 
   const core = new THREE.Mesh(
-    new THREE.OctahedronGeometry(shape === 'oriental' ? 0.52 : 0.36, 0),
+    new THREE.OctahedronGeometry(shape === 'oriental' || shape === 'spring' ? 0.52 : 0.36, 0),
     new THREE.MeshBasicMaterial({ color: p.accent, toneMapped: false })
   );
   group.add(core);
 
-  if (shape === 'neon' || shape === 'ice8') {
+  if (shape === 'neon' || shape === 'ice8' || shape === 'frost6' || shape === 'spring') {
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(1.72, 0.028, 6, 48),
       new THREE.MeshBasicMaterial({ color: p.core, transparent: true, opacity: 0.55, toneMapped: false })
@@ -171,6 +212,8 @@ function createOrnamentGeometry(THREE, shape) {
     case 'pearl': return new THREE.SphereGeometry(0.17, 10, 8);
     case 'lantern': return new THREE.CylinderGeometry(0.15, 0.15, 0.34, 8);
     case 'chip': return new THREE.BoxGeometry(0.26, 0.26, 0.10);
+    case 'snowflake': return new THREE.CylinderGeometry(0.22, 0.22, 0.045, 6);
+    case 'knot': return new THREE.TorusKnotGeometry(0.12, 0.042, 36, 6, 2, 3);
     default: return new THREE.SphereGeometry(0.22, 8, 8);
   }
 }
@@ -218,6 +261,35 @@ function sampleTreePoint(THREE, theme, index, total) {
       t = qt; angle = qa;
       y = -H / 2 + t * H;
       baseR = R * Math.pow(1 - t, 0.8) * (isRibbon ? 1.10 : 0.94);
+      break;
+    }
+    case 'snowflake': {
+      // 六瓣雪花主枝 + 侧向晶枝，辅以冰雾锥面填充
+      const arm = Math.floor(Math.random() * s.helixArms);
+      const spoke = (t * s.tiers) % 1;
+      if (isRibbon || Math.random() < 0.62) {
+        const twig = Math.floor(Math.random() * 3) - 1;
+        angle = arm * (Math.PI * 2 / s.helixArms)
+          + twig * 0.16 * (1 - spoke)
+          + (Math.random() - 0.5) * 0.10;
+        baseR *= 0.70 + 0.34 * Math.sin(spoke * Math.PI);
+      } else {
+        baseR *= 0.88 + 0.12 * Math.cos(t * 18);
+      }
+      break;
+    }
+    case 'firework': {
+      // 每层烟花沿 12 道放射金线绽开，层间以金色螺旋束收拢
+      const burst = (t * s.tiers) % 1;
+      if (isRibbon || Math.random() < 0.55) {
+        const rays = 12;
+        angle = Math.round(angle / (Math.PI * 2 / rays)) * (Math.PI * 2 / rays)
+          + (Math.random() - 0.5) * 0.06;
+        baseR *= 0.66 + 0.38 * Math.pow(Math.sin(burst * Math.PI), 0.7);
+      } else {
+        angle = helixAngle + (Math.random() - 0.5) * 0.4;
+        baseR *= 0.86 + 0.14 * Math.sin(t * s.tiers * Math.PI * 2);
+      }
       break;
     }
   }
@@ -354,8 +426,8 @@ export function createTree(THREE, scene, theme, opts = {}) {
     const geo = createOrnamentGeometry(THREE, th.ornament.shape);
     const mat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
-      roughness: th.id === 'cyber' ? 0.25 : 0.36,
-      metalness: th.id === 'gilded' ? 0.75 : 0.35,
+      roughness: th.id === 'frost' ? 0.16 : th.id === 'cyber' ? 0.25 : 0.36,
+      metalness: th.id === 'gilded' || th.id === 'spring' ? 0.75 : th.id === 'frost' ? 0.55 : 0.35,
       emissive: new THREE.Color(th.palette.mid),
       emissiveIntensity: 0.28,
     });

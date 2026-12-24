@@ -16,7 +16,7 @@ import { createGestureController } from './gestures.js';
 const GIFT_GESTURE_META = {
   open: { label: '张开手掌', action: '整棵树 → 散开星云', color: '#ffd479' },
   fist: { label: '握紧拳头', action: '整棵树 → 聚成圣诞树 · 回正', color: '#7ce8ff' },
-  victory: { label: 'V 字手势', action: '主题 → 金色 / 粉色梦幻', color: '#c4a6ff' },
+  victory: { label: 'V 字手势', action: '主题 → 金色 / 粉色 / 冰雪 / 春节', color: '#c4a6ff' },
   ok: { label: 'OK 捏合', action: '当前画面 → 保存 PNG', color: '#8ff0b0' },
   thumb_up: { label: '竖大拇指', action: '八音盒 → 播放 / 暂停', color: '#ffb86c' },
   point: { label: '单指指向', action: '安安转圈 · 谦谦弹跳 · 合照绽放 · 空白转视角', color: '#ff8fb8' },
@@ -33,7 +33,7 @@ const GIFT = {
   dedication: '致 安安 & 谦谦',
   line1: '亲爱的宝贝们，圣诞老人今晚会路过我们的屋顶。他可能不会带很多礼物，但他会带走你们这一年所有的害怕和难过。',
   line2: '剩下的，是糖、星星、还有爸爸妈妈永远爱你们这件事。圣诞快乐，我的两个小公主。',
-  themeOrder: ['gilded', 'rose'],
+  themeOrder: ['gilded', 'rose', 'frost', 'spring'],
   photos: [
     { id: 'anan', url: './assets/gift/anan.jpg', label: '安安', x: -4.15, y: 2.75, z: 5.55, scale: 0.94, stagger: 0.24 },
     { id: 'qianqian', url: './assets/gift/qianqian.jpg', label: '谦谦', x: 4.15, y: 2.75, z: 5.55, scale: 0.94, stagger: 0.32 },

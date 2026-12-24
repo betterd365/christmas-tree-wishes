@@ -6,6 +6,8 @@
   --gift-ink: #1a1108;
 }
 html[data-gift-theme="rose"] { --gift-gold: #ffc9dc; --gift-warm: #fff0f5; }
+html[data-gift-theme="frost"] { --gift-gold: #bde9ff; --gift-warm: #f0fbff; }
+html[data-gift-theme="spring"] { --gift-gold: #ffd27a; --gift-warm: #fff2d6; }
 
 body { background: #120c06; }
 body.gift-ui-hidden .gift-header,
@@ -189,6 +191,16 @@ html[data-gift-theme="rose"] .gift-hearts {
   color: #fff0f5 !important;
   background: rgba(92, 40, 58, .72) !important;
 }
+html[data-gift-theme="frost"] .gift-hearts {
+  border-color: rgba(189, 233, 255, .62) !important;
+  color: #f0fbff !important;
+  background: rgba(20, 62, 92, .72) !important;
+}
+html[data-gift-theme="spring"] .gift-hearts {
+  border-color: rgba(255, 210, 122, .68) !important;
+  color: #fff2d6 !important;
+  background: rgba(112, 26, 22, .76) !important;
+}
 
 /* 悄悄话 / 许愿弹层 */
 .gift-modal {
@@ -223,6 +235,16 @@ html[data-gift-theme="rose"] .note-card,
 html[data-gift-theme="rose"] .wish-card {
   border-color: rgba(255, 201, 220, .50);
   background: linear-gradient(155deg, rgba(74, 34, 50, .96), rgba(32, 15, 24, .97));
+}
+html[data-gift-theme="frost"] .note-card,
+html[data-gift-theme="frost"] .wish-card {
+  border-color: rgba(189, 233, 255, .52);
+  background: linear-gradient(155deg, rgba(20, 56, 82, .96), rgba(9, 26, 42, .97));
+}
+html[data-gift-theme="spring"] .note-card,
+html[data-gift-theme="spring"] .wish-card {
+  border-color: rgba(255, 210, 122, .54);
+  background: linear-gradient(155deg, rgba(94, 24, 20, .96), rgba(38, 10, 10, .97));
 }
 .note-card { display: flex; align-items: stretch; }
 .note-photo-wrap {
