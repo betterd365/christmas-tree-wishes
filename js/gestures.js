@@ -189,10 +189,11 @@ export function createGestureController(opts = {}) {
       return true;
     } catch (err) {
       if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+      const fallback = opts.fallbackHint || '鼠标 / 键盘 / 按钮控制';
       const msg = err?.name === 'NotAllowedError'
-        ? '摄像头权限被拒绝；请允许权限，或使用鼠标 / 键盘 / 按钮控制'
+        ? `摄像头权限被拒绝；请允许权限，或使用${fallback}`
         : err?.name === 'NotFoundError'
-          ? '未检测到摄像头设备；可使用鼠标 / 键盘 / 按钮控制'
+          ? `未检测到摄像头设备；可使用${fallback}`
           : `手势启动失败：${err?.message || '模型或 CDN 不可达'}；其他控制方式不受影响`;
       setStatus(msg, 'error');
       throw err;

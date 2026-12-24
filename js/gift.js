@@ -12,13 +12,21 @@ import { createPhotoManager } from './photos.js';
 import { createGiftPlay } from './gift-play.js';
 import { createGestureController } from './gestures.js';
 
+// 手势 → 素材 → 动画 的唯一映射表；页面不再重复排动画按钮
 const GIFT_GESTURE_META = {
-  open: { label: '张开手掌', action: '散开为星云', color: '#ffd479' },
-  fist: { label: '握紧拳头', action: '聚成圣诞树', color: '#7ce8ff' },
-  victory: { label: 'V 字手势', action: '切换金色 / 粉色主题', color: '#c4a6ff' },
-  ok: { label: 'OK 捏合', action: '保存画面 PNG', color: '#8ff0b0' },
-  thumb_up: { label: '竖大拇指', action: '播放 / 暂停八音盒', color: '#ffb86c' },
-  point: { label: '单指指向', action: '照片动起来 / 转视角', color: '#ff8fb8' },
+  open: { label: '张开手掌', action: '整棵树 → 散开星云', color: '#ffd479' },
+  fist: { label: '握紧拳头', action: '整棵树 → 聚成圣诞树 · 回正', color: '#7ce8ff' },
+  victory: { label: 'V 字手势', action: '主题 → 金色 / 粉色梦幻', color: '#c4a6ff' },
+  ok: { label: 'OK 捏合', action: '当前画面 → 保存 PNG', color: '#8ff0b0' },
+  thumb_up: { label: '竖大拇指', action: '八音盒 → 播放 / 暂停', color: '#ffb86c' },
+  point: { label: '单指指向', action: '安安转圈 · 谦谦弹跳 · 合照绽放 · 空白转视角', color: '#ff8fb8' },
+};
+
+// 三张照片各自唯一的专属动画，与 photos.js 的 DEFAULT_ANIM 一一对应
+const PHOTO_ANIM_LABEL = {
+  anan: '安安 → 星光旋转',
+  qianqian: '谦谦 → 开心弹跳',
+  family: '合照 → 星光绽放',
 };
 
 const GIFT = {
@@ -129,7 +137,6 @@ function applyTheme(id) {
 function setMode(next) {
   mode = next === 'scatter' ? 'scatter' : 'tree';
   tree.setSpreadTarget(mode === 'scatter');
-  document.getElementById('btn-scatter').textContent = mode === 'scatter' ? '聚成圣诞树' : '散开星云';
 }
 
 function toast(text) {
@@ -226,8 +233,6 @@ document.getElementById('btn-audio').addEventListener('click', () => {
   else { fadeMusic(0, 400); setTimeout(() => music.pause(), 420); }
 });
 document.getElementById('btn-save').addEventListener('click', exportPNG);
-document.getElementById('btn-scatter').addEventListener('click', () => setMode(mode === 'scatter' ? 'tree' : 'scatter'));
-document.getElementById('btn-reset').addEventListener('click', () => { controls.resetView(); toast('视角已回正'); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'h' || e.key === 'H') {
     document.body.classList.toggle('gift-ui-hidden');
@@ -258,19 +263,30 @@ play = createGiftPlay(THREE, {
 });
 applyTheme(GIFT.themeOrder[0]);
 
-for (const id of ['anan', 'qianqian', 'family']) {
-  document.getElementById(`btn-anim-${id}`).addEventListener('click', () => triggerPhotoAnim(id));
-}
-
-// 桌面摄像头手势（默认关闭，点顶部「开启手势」启用）
+// 摄像头手势（默认关闭，点顶部「开启手势」启用）
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
+const lastPhotoAnim = {};
 let lastPointAnim = 0;
 let lastPointRot = 0;
+let camOverride = false;
+
+function setCamLabel(text, color) {
+  const label = document.getElementById('cam-label');
+  label.textContent = text;
+  label.style.color = color || '';
+}
+function restorePointLabel() {
+  if (!camOverride) return;
+  camOverride = false;
+  const m = GIFT_GESTURE_META.point;
+  setCamLabel(`${m.label} · ${m.action}`, m.color);
+}
+
 function handleGesture(g) {
   if (!opened) return;
-  if (g === 'open') { setMode('scatter'); toast('张开手掌 · 散开星云'); }
-  else if (g === 'fist') { setMode('tree'); toast('握紧拳头 · 聚成圣诞树'); }
+  if (g === 'open') { setMode('scatter'); toast('张开手掌 · 整棵树散开为星云'); }
+  else if (g === 'fist') { setMode('tree'); controls.resetView(true); toast('握紧拳头 · 聚成圣诞树并回正'); }
   else if (g === 'victory') {
     const i = GIFT.themeOrder.indexOf(theme.id);
     applyTheme(GIFT.themeOrder[(i + 1) % GIFT.themeOrder.length]);
@@ -284,7 +300,7 @@ function handleGesture(g) {
 }
 
 function handleFrame({ gesture: g, point }) {
-  if (!opened || g !== 'point' || !point) return;
+  if (!opened || g !== 'point' || !point) { restorePointLabel(); return; }
   const sx = (1 - point.x) * window.innerWidth;
   const sy = point.y * window.innerHeight;
   const now = performance.now();
@@ -292,10 +308,20 @@ function handleFrame({ gesture: g, point }) {
   raycaster.setFromCamera(ndc, camera);
   const id = photos.pick(raycaster);
   if (id) {
-    if (now - lastPointAnim > 1400) { lastPointAnim = now; triggerPhotoAnim(id); }
-  } else if (now - lastPointRot > 40) {
-    lastPointRot = now;
-    controls.rotateBy((sx / window.innerWidth - 0.5) * 6, 0);
+    // 按素材独立冷却，允许连续指向不同照片，同时避免同一张反复重播
+    if (now - (lastPhotoAnim[id] || 0) > 1400 && now - lastPointAnim > 320) {
+      lastPhotoAnim[id] = now;
+      lastPointAnim = now;
+      triggerPhotoAnim(id, true);
+      camOverride = true;
+      setCamLabel(`单指指向 · ${PHOTO_ANIM_LABEL[id]}`, GIFT_GESTURE_META.point.color);
+    }
+  } else {
+    restorePointLabel();
+    if (now - lastPointRot > 40) {
+      lastPointRot = now;
+      controls.rotateBy((sx / window.innerWidth - 0.5) * 6, 0);
+    }
   }
 }
 
@@ -303,7 +329,8 @@ const gesture = createGestureController({
   video: document.getElementById('cam-video'),
   overlay: document.getElementById('cam-overlay'),
   meta: GIFT_GESTURE_META,
-  readyText: '手势已就绪：手掌散开 · 握拳聚合 · V 切主题 · 拇指音乐 · OK 存图 · 单指点照片',
+  fallbackHint: '鼠标 / 触摸点击照片与旋转视角',
+  readyText: '手势已就绪：手掌散开 · 握拳聚合回正 · V 切主题 · 拇指音乐 · OK 存图 · 单指指向照片播放专属动画',
   onStatus: (s) => {
     const label = document.getElementById('cam-label');
     label.textContent = s.text;
@@ -312,6 +339,7 @@ const gesture = createGestureController({
     if (s.tone === 'error') toast(s.text);
   },
   onLabel: (text, color) => {
+    camOverride = false;
     const label = document.getElementById('cam-label');
     label.textContent = text;
     label.style.color = color || '';
@@ -370,6 +398,7 @@ Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
       getTheme: () => theme.id,
       getMode: () => mode,
       getSpread: () => tree.getSpread(),
+      getViewRotY: () => tree.root.rotation.y,
       getPhotoCount: () => photos.getCount(),
       getMusicPlaying: () => !music.paused,
       getMusicVolume: () => music.volume,
