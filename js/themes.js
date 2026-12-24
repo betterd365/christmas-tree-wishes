@@ -3,7 +3,7 @@
  * 原创视觉设计：每套主题拥有独立的树体轮廓、粒子形态、光照、背景与动画节奏。
  */
 
-export const THEME_ORDER = ['aurora', 'gilded', 'rose', 'oriental', 'cyber'];
+export const THEME_ORDER = ['aurora', 'gilded', 'rose', 'oriental', 'cyber', 'frost', 'spring'];
 
 export const THEMES = {
   aurora: {
@@ -294,6 +294,122 @@ export const THEMES = {
     ornament: { shape: 'chip', ratio: 0.030, colors: ['#2ff6ff', '#ff4bc2', '#b78aff'] },
     star: { shape: 'neon', scale: 1.3 },
     rhythm: { breath: 1.35, swirl: 0.34, scatter: 34, ease: 3.0, twinkle: 2.0 },
+  },
+
+  frost: {
+    id: 'frost',
+    name: '冰雪世界',
+    tag: 'FROST',
+    subtitle: '六瓣晶枝 · 漫天飞雪',
+    description: '六角雪花沿枝桠对称生长，冰蓝微光在雪幕里缓缓呼吸，像走进一座安静的玻璃森林。',
+    structure: {
+      profile: 'snowflake',
+      tiers: 10,
+      tierAmp: 0.14,
+      helixArms: 6,
+      helixTurns: 1.2,
+      radius: 8.4,
+      height: 21.8,
+      hollow: 0.16,
+      jitter: 0.22,
+    },
+    particle: {
+      sprite: 'snowflake',
+      size: 0.46,
+      sizeVariance: 0.50,
+      blending: 'additive',
+      alphaTest: 0.01,
+    },
+    palette: {
+      bgTop: '#04101f',
+      bgBottom: '#12324a',
+      fog: '#081d2e',
+      core: '#e8fbff',
+      mid: '#8fdcff',
+      outer: '#5b9be8',
+      accent: '#ffffff',
+      ornament: ['#e8f7ff', '#9fe0ff', '#c9e9ff'],
+      ribbon: ['#9fe8ff', '#dff6ff', '#7ab8ff'],
+      star: '#f2fdff',
+      lightA: '#a6e8ff',
+      lightB: '#6fa8ff',
+      ui: '#a8e6ff',
+      uiSoft: 'rgba(168, 230, 255, 0.16)',
+      text: '#f2fbff',
+    },
+    environment: {
+      aurora: { enabled: true, intensity: 0.52, speed: 0.14 },
+      snow: { count: 1.6, speed: 0.95, color: '#eefaff' },
+      gridFloor: false,
+      bokeh: 0.45,
+      lantern: false,
+      lights: [
+        { color: '#a6e8ff', intensity: 28, pos: [-12, 10, 11] },
+        { color: '#6fa8ff', intensity: 20, pos: [12, 4, -8] },
+        { color: '#eefaff', intensity: 16, pos: [0, 15, 11] },
+      ],
+    },
+    ornament: { shape: 'snowflake', ratio: 0.036, colors: ['#e8f7ff', '#9fe0ff', '#c9e9ff'] },
+    star: { shape: 'frost6', scale: 1.35 },
+    rhythm: { breath: 0.45, swirl: 0.10, scatter: 32, ease: 2.2, twinkle: 1.3 },
+  },
+
+  spring: {
+    id: 'spring',
+    name: '中国春节',
+    tag: 'SPRING',
+    subtitle: '烟花绽放 · 朱金灯影',
+    description: '一簇簇金红烟花在树冠上层叠绽开，中国结与灯笼光斑点亮夜色，满是团圆的暖意。',
+    structure: {
+      profile: 'firework',
+      tiers: 8,
+      tierAmp: 0.24,
+      helixArms: 6,
+      helixTurns: 1.8,
+      radius: 8.8,
+      height: 21.6,
+      hollow: 0.10,
+      jitter: 0.26,
+    },
+    particle: {
+      sprite: 'spark',
+      size: 0.44,
+      sizeVariance: 0.52,
+      blending: 'additive',
+      alphaTest: 0.01,
+    },
+    palette: {
+      bgTop: '#1a0406',
+      bgBottom: '#4d0d0b',
+      fog: '#280708',
+      core: '#ffe08a',
+      mid: '#f54334',
+      outer: '#c81d25',
+      accent: '#fff1c4',
+      ornament: ['#ffd77a', '#ff5a3c', '#ffe8a8'],
+      ribbon: ['#ffd25e', '#ff4d3d', '#ffb347'],
+      star: '#ffdf85',
+      lightA: '#ffab4d',
+      lightB: '#f0352c',
+      ui: '#ffcf70',
+      uiSoft: 'rgba(255, 207, 112, 0.16)',
+      text: '#fff3dd',
+    },
+    environment: {
+      aurora: { enabled: true, intensity: 0.26, speed: 0.30 },
+      snow: { count: 0.65, speed: 0.35, color: '#ffd98a' },
+      gridFloor: false,
+      bokeh: 1.0,
+      lantern: true,
+      lights: [
+        { color: '#ffab4d', intensity: 32, pos: [-10, 9, 12] },
+        { color: '#f0352c', intensity: 20, pos: [12, 3, -8] },
+        { color: '#ffe4a8', intensity: 18, pos: [0, 15, 10] },
+      ],
+    },
+    ornament: { shape: 'knot', ratio: 0.040, colors: ['#ffd77a', '#ff5a3c', '#ffe8a8'] },
+    star: { shape: 'spring', scale: 1.38 },
+    rhythm: { breath: 0.88, swirl: 0.14, scatter: 24, ease: 2.0, twinkle: 1.5 },
   },
 };
 

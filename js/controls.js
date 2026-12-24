@@ -13,6 +13,14 @@ export function createControls(THREE, camera, canvas, treeRoot, opts = {}) {
   let pinchZoom = 1;
   let dragging = false;
   let lastX = 0, lastY = 0;
+  let resetAnim = null;
+  let resetRaf = 0;
+
+  function cancelReset() {
+    if (!resetAnim) return;
+    resetAnim = null;
+    cancelAnimationFrame(resetRaf);
+  }
 
   function computeBaseDist() {
     const aspect = Math.max(0.35, window.innerWidth / Math.max(1, window.innerHeight));
@@ -31,24 +39,49 @@ export function createControls(THREE, camera, canvas, treeRoot, opts = {}) {
   }
 
   function rotateBy(dx, dy) {
+    cancelReset();
     rotY += dx * 0.0055;
     rotX = Math.max(-0.42, Math.min(0.42, rotX + dy * 0.0035));
     apply();
   }
 
   function zoomBy(factor) {
+    cancelReset();
     zoom = Math.max(0.6, Math.min(1.75, zoom * factor));
     apply();
   }
 
-  function resetView() {
-    rotY = 0.35; rotX = 0.04; zoom = 1.0;
-    apply();
+  function resetView(smooth = false) {
+    cancelReset();
+    if (!smooth) {
+      rotY = 0.35; rotX = 0.04; zoom = 1.0;
+      apply();
+      return;
+    }
+    // 取等价角中离目标最近的一圈，避免回正时长距离绕圈
+    const targetY = 0.35;
+    const fromY = rotY + Math.round((targetY - rotY) / (Math.PI * 2)) * Math.PI * 2;
+    const fromX = rotX, fromZoom = zoom;
+    const t0 = performance.now(), dur = 650;
+    resetAnim = true;
+    const tick = (now) => {
+      if (!resetAnim) return;
+      const p = Math.min(1, (now - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      rotY = fromY + (targetY - fromY) * e;
+      rotX = fromX + (0.04 - fromX) * e;
+      zoom = fromZoom + (1.0 - fromZoom) * e;
+      apply();
+      if (p < 1) resetRaf = requestAnimationFrame(tick);
+      else resetAnim = null;
+    };
+    resetRaf = requestAnimationFrame(tick);
   }
 
   function onPointerDown(e) {
     if (e.target !== canvas && !canvas.contains(e.target)) return;
     try { canvas.setPointerCapture?.(e.pointerId); } catch { /* 合成事件或非活动指针可忽略 */ }
+    cancelReset();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       dragging = true; lastX = e.clientX; lastY = e.clientY;
@@ -69,6 +102,7 @@ export function createControls(THREE, camera, canvas, treeRoot, opts = {}) {
     } else if (pointers.size >= 2 && pinchStart > 0) {
       const pts = [...pointers.values()];
       const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      cancelReset();
       zoom = Math.max(0.6, Math.min(1.75, pinchZoom * (pinchStart / Math.max(10, d))));
       apply();
     }

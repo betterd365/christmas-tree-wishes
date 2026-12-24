@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1209">
+  <meta name="description" content="给安安与谦谦的专属圣诞礼物：3D 圣诞树、照片挂饰、爸爸妈妈的祝福与原创八音盒。">
+  <title>给安安 & 谦谦的圣诞礼物</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0a06'/%3E%3Cpath d='M32 6l5 21 21 5-21 5-5 21-5-21-21-5 21-5z' fill='%23f3d394'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.cn">
+  <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin>
+  <link href="https://fonts.googleapis.cn/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet"
+        onerror="this.onerror=null;this.href='https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600;700&display=swap'">
+  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/gift.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three/build/three.module.js",
+      "three/addons/": "./assets/vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+  <script>
+    window.__TREE_READY__ = false;
+    window.__TREE_LOAD_ERROR__ = '';
+    window.addEventListener('error', function (e) {
+      if (!window.__TREE_LOAD_ERROR__) {
+        window.__TREE_LOAD_ERROR__ = String(e.message || (e.target && (e.target.src || e.target.href)) || '未知错误').slice(0, 300);
+      }
+    }, true);
+    window.addEventListener('unhandledrejection', function (e) {
+      if (!window.__TREE_LOAD_ERROR__) {
+        window.__TREE_LOAD_ERROR__ = String((e.reason && e.reason.message) || e.reason || '未知错误').slice(0, 300);
+      }
+    });
+    window.addEventListener('DOMContentLoaded', function () {
+      window.__TREE_WATCHDOG__ = setTimeout(function () {
+        if (window.__TREE_READY__) return;
+        var detail = document.getElementById('cdn-error-detail');
+        if (detail) {
+          detail.textContent = window.__TREE_LOAD_ERROR__
+            ? '诊断信息：' + window.__TREE_LOAD_ERROR__
+            : '诊断信息：12 秒内未完成初始化，请检查浏览器是否支持 WebGL2 / ES Module';
+          detail.hidden = false;
+        }
+        var box = document.getElementById('cdn-error');
+        if (box) box.hidden = false;
+      }, 12000);
+    });
+  </script>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <header class="gift-header" id="gift-header">
+    <div class="gift-brand">
+      <span class="gift-brand-star">✦</span>
+      <span>给安安 &amp; 谦谦的圣诞礼物</span>
+    </div>
+    <div class="gift-actions">
+      <button class="btn btn-sm" id="btn-theme" title="切换经典金色 / 粉色梦幻 / 冰雪世界 / 中国春节">经典金色</button>
+      <button class="btn btn-sm" id="btn-audio" title="播放 / 暂停八音盒">♪ 音乐</button>
+      <button class="btn btn-sm" id="btn-save" title="保存当前画面为 PNG">保存画面</button>
+      <button class="btn btn-sm" id="btn-gesture" title="开启 / 关闭摄像头手势">开启手势</button>
+    </div>
+  </header>
+
+  <div class="cam-widget" id="cam-widget" hidden>
+    <video id="cam-video" playsinline muted autoplay></video>
+    <canvas id="cam-overlay" width="240" height="180"></canvas>
+    <div class="cam-label" id="cam-label">手势待命</div>
+    <button class="cam-close" id="cam-close" title="关闭摄像头">×</button>
+    <div class="cam-guide" id="cam-guide">
+      <div class="cam-guide-title">手势玩法 · 点此折叠</div>
+      <div class="cam-guide-group">
+        <div class="cam-guide-group-title">整棵树</div>
+        <div><span>张开手掌</span> 散开为星云</div>
+        <div><span>握紧拳头</span> 聚成圣诞树 · 回正</div>
+      </div>
+      <div class="cam-guide-group">
+        <div class="cam-guide-group-title">三张照片 · 单指指向</div>
+        <div><span>指向安安</span> 星光旋转</div>
+        <div><span>指向谦谦</span> 开心弹跳</div>
+        <div><span>指向合照</span> 星光绽放</div>
+        <div><span>指向空白</span> 旋转视角</div>
+      </div>
+      <div class="cam-guide-group">
+        <div class="cam-guide-group-title">其他</div>
+        <div><span>V 字手势</span> 轮换 4 套主题</div>
+        <div><span>竖大拇指</span> 八音盒开关</div>
+        <div><span>OK 捏合</span> 保存画面</div>
+      </div>
+      <div class="cam-guide-foot">点照片听悄悄话 · 点树顶星许愿</div>
+    </div>
+  </div>
+
+  <div class="blessing gift-blessing" id="blessing">
+    <div class="blessing-dedication" id="blessing-dedication">致 安安 &amp; 谦谦</div>
+    <div class="blessing-line1" id="blessing-line1"></div>
+    <div class="blessing-line2" id="blessing-line2"></div>
+  </div>
+
+  <div class="gift-dock" id="gift-dock">
+    <button class="btn btn-sm gift-hearts" id="btn-hearts" title="点亮三张照片，收集心意">✦ 心意 0/3</button>
+    <span class="gift-hint" id="gift-hint">点一点树上的照片，听听悄悄话</span>
+  </div>
+
+  <!-- 悄悄话卡片 -->
+  <div class="gift-modal" id="note-card" hidden>
+    <div class="note-card">
+      <button class="note-close" id="note-close" aria-label="关闭">×</button>
+      <div class="note-photo-wrap"><img id="note-photo" alt=""></div>
+      <div class="note-body">
+        <div class="note-kicker">爸爸妈妈的悄悄话</div>
+        <h3 class="note-title" id="note-title"></h3>
+        <p class="note-text" id="note-text"></p>
+        <div class="note-foot">✦ 点空白处收好这份心意</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 许愿星输入 -->
+  <div class="gift-modal" id="wish-input" hidden>
+    <div class="wish-card">
+      <button class="note-close" id="wish-cancel" aria-label="关闭">×</button>
+      <div class="cover-star">✦</div>
+      <div class="note-kicker">CHRISTMAS WISH</div>
+      <h3 class="note-title">向树顶星许个愿</h3>
+      <p class="wish-sub">写下来，它会变成一颗小星星挂在树上，只有这台设备能看见。</p>
+      <input id="wish-text" class="wish-field" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="例如：愿我们每年都一起过圣诞">
+      <div class="wish-actions">
+        <button class="btn btn-primary" id="wish-submit">挂上树</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 开场封面 -->
+  <div class="gift-cover" id="gift-cover">
+    <div class="cover-card">
+      <div class="cover-star">✦</div>
+      <div class="cover-kicker">CHRISTMAS GIFT · 2026</div>
+      <h1 class="cover-title">给安安 &amp; 谦谦</h1>
+      <p class="cover-sub">爸爸妈妈把你们的故事，挂在了今年的圣诞树上</p>
+      <button class="btn btn-primary cover-btn" id="btn-open">拆开礼物</button>
+      <div class="cover-note">照片与八音盒只随这份礼物呈现，不上传任何服务器</div>
+    </div>
+  </div>
+
+  <div class="error-overlay" id="cdn-error" hidden>
+    <div class="error-card">
+      <div class="error-icon">!</div>
+      <h2>3D 场景初始化超时</h2>
+      <p>请检查浏览器是否支持 WebGL2，或稍后重试：</p>
+      <ul>
+        <li>assets/vendor/three/（Three.js，随礼物自托管）</li>
+        <li>assets/gift/（照片与原创八音盒，随礼物自托管）</li>
+        <li>fonts.googleapis.cn（字体，失败自动回退系统字体）</li>
+      </ul>
+      <p class="error-detail" id="cdn-error-detail" hidden></p>
+      <button class="btn btn-primary" onclick="location.reload()">重新加载</button>
+    </div>
+  </div>
+
+  <button class="ui-toggle" id="ui-toggle" hidden title="显示界面 (H)">显示界面</button>
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+
+  <script type="module" src="./js/gift.js"></script>
+</body>
+</html>
