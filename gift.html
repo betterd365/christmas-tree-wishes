@@ -61,8 +61,25 @@
       <button class="btn btn-sm" id="btn-theme" title="切换经典金色 / 粉色梦幻">经典金色</button>
       <button class="btn btn-sm" id="btn-audio" title="播放 / 暂停八音盒">♪ 音乐</button>
       <button class="btn btn-sm" id="btn-save" title="保存当前画面为 PNG">保存画面</button>
+      <button class="btn btn-sm" id="btn-gesture" title="开启 / 关闭摄像头手势">开启手势</button>
     </div>
   </header>
+
+  <div class="cam-widget" id="cam-widget" hidden>
+    <video id="cam-video" playsinline muted autoplay></video>
+    <canvas id="cam-overlay" width="240" height="180"></canvas>
+    <div class="cam-label" id="cam-label">手势待命</div>
+    <button class="cam-close" id="cam-close" title="关闭摄像头">×</button>
+    <div class="cam-guide" id="cam-guide">
+      <div class="cam-guide-title">手势玩法</div>
+      <div><span>张开手掌</span> 散开星云</div>
+      <div><span>握紧拳头</span> 聚成圣诞树</div>
+      <div><span>V 字手势</span> 切换主题</div>
+      <div><span>竖大拇指</span> 音乐开关</div>
+      <div><span>OK 捏合</span> 保存画面</div>
+      <div><span>单指指向</span> 照片动起来 / 转视角</div>
+    </div>
+  </div>
 
   <div class="blessing gift-blessing" id="blessing">
     <div class="blessing-dedication" id="blessing-dedication">致 安安 &amp; 谦谦</div>
@@ -74,6 +91,10 @@
     <button class="btn btn-sm gift-hearts" id="btn-hearts" title="点亮三张照片，收集心意">✦ 心意 0/3</button>
     <button class="btn btn-sm" id="btn-scatter">散开星云</button>
     <button class="btn btn-sm" id="btn-reset">回正视角</button>
+    <span class="gift-dock-sep"></span>
+    <button class="btn btn-sm gift-anim-btn" id="btn-anim-anan" title="让安安的照片转一圈星光">安安 ✦</button>
+    <button class="btn btn-sm gift-anim-btn" id="btn-anim-qianqian" title="让谦谦的照片开心弹跳">谦谦 ✦</button>
+    <button class="btn btn-sm gift-anim-btn" id="btn-anim-family" title="让合照星光绽放">合照 ✦</button>
     <span class="gift-hint" id="gift-hint">点一点树上的照片，听听悄悄话</span>
   </div>
 

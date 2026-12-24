@@ -225,9 +225,15 @@ export function createGiftPlay(THREE, opts) {
     return true;
   }
 
+  function chimeFor(id) {
+    const note = NOTES.find((n) => n.id === id);
+    if (note) playChime(note.chime);
+  }
+
   function handlePhoto(id) {
     const note = NOTES.find((n) => n.id === id);
     if (!note) return;
+    opts.onPhotoTap?.(id);
     if (lit.has(id)) { showCard(note); return; }
     lit.add(id);
     photos.setLit(id, true);
@@ -352,6 +358,7 @@ export function createGiftPlay(THREE, opts) {
   return {
     setOpened,
     setTheme,
+    chimeFor,
     update,
     getLit: () => [...lit],
     getWishes: () => wishes.map((w) => w.text),

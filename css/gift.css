@@ -9,7 +9,8 @@ html[data-gift-theme="rose"] { --gift-gold: #ffc9dc; --gift-warm: #fff0f5; }
 
 body { background: #120c06; }
 body.gift-ui-hidden .gift-header,
-body.gift-ui-hidden .gift-dock { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+body.gift-ui-hidden .gift-dock,
+body.gift-ui-hidden .cam-widget { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
 
 .gift-header {
   position: fixed; top: 18px; left: 22px; right: 22px; z-index: 8;
@@ -24,7 +25,7 @@ body.gift-ui-hidden .gift-dock { opacity: 0; pointer-events: none; transition: o
   text-shadow: 0 2px 18px rgba(0,0,0,.9), 0 0 24px rgba(255,195,110,.25);
 }
 .gift-brand-star { color: var(--gift-gold); font-size: 16px; }
-.gift-actions { display: flex; gap: 8px; }
+.gift-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .gift-actions .btn {
   background: rgba(28, 19, 10, .58);
   border-color: rgba(243, 211, 148, .36);
@@ -37,7 +38,7 @@ body.gift-ui-hidden .gift-dock { opacity: 0; pointer-events: none; transition: o
 
 /* 长祝福排版：完整呈现父母原话，不遮挡照片 */
 .gift-blessing {
-  left: 50%; bottom: calc(68px + env(safe-area-inset-bottom));
+  left: 50%; bottom: calc(106px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   width: min(92vw, 900px);
   padding: 12px 20px;
@@ -66,9 +67,11 @@ body.gift-ui-hidden .gift-dock { opacity: 0; pointer-events: none; transition: o
 .gift-blessing .blessing-line2 { margin-top: 6px; opacity: .97; }
 
 .gift-dock {
-  position: fixed; bottom: max(14px, env(safe-area-inset-bottom));
+  position: fixed; bottom: max(12px, env(safe-area-inset-bottom));
   left: 50%; transform: translateX(-50%); z-index: 8;
-  display: flex; align-items: center; gap: 8px;
+  width: min(96vw, 980px);
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+  gap: 6px 8px;
 }
 .gift-dock .btn {
   background: rgba(28, 19, 10, .58);
@@ -77,7 +80,40 @@ body.gift-ui-hidden .gift-dock { opacity: 0; pointer-events: none; transition: o
   backdrop-filter: blur(10px);
   white-space: nowrap;
 }
+.gift-dock-sep {
+  width: 1px; height: 16px; margin: 0 4px;
+  background: rgba(243, 211, 148, .34);
+}
+.gift-anim-btn {
+  border-color: rgba(243, 211, 148, .44) !important;
+  background: rgba(62, 40, 18, .52) !important;
+}
+.gift-anim-btn:hover { background: rgba(96, 62, 26, .78) !important; border-color: var(--gift-gold) !important; }
 .gift-hint { font-size: 11px; opacity: .6; margin-left: 6px; white-space: nowrap; }
+
+/* 礼物版摄像头小窗与手势图例 */
+.cam-widget { border-color: rgba(243, 211, 148, .40) !important; background: rgba(24, 15, 8, .84) !important; }
+.cam-widget .cam-label {
+  border-top-color: rgba(243, 211, 148, .28);
+  color: var(--gift-warm);
+  cursor: pointer;
+}
+.cam-guide {
+  padding: 8px 10px 10px;
+  font-size: 11px; line-height: 1.8;
+  color: rgba(255, 235, 199, .82);
+  border-top: 1px solid rgba(243, 211, 148, .24);
+  background: rgba(18, 11, 6, .92);
+}
+.cam-guide-title {
+  font-size: 11px; letter-spacing: .14em; color: var(--gift-gold);
+  cursor: pointer; margin-bottom: 4px;
+}
+.cam-guide span {
+  display: inline-block; min-width: 62px; color: #fff2d6;
+}
+.cam-guide.collapsed > div:not(.cam-guide-title) { display: none; }
+.cam-guide.collapsed .cam-guide-title { margin-bottom: 0; }
 
 /* 开场礼物封面 */
 .gift-cover {
@@ -245,8 +281,9 @@ html[data-gift-theme="rose"] .wish-card {
   .gift-brand { font-size: 16px; }
   .gift-actions { align-self: flex-end; gap: 6px; }
   .gift-actions .btn { padding: 6px 9px; font-size: 11px; }
+  #btn-gesture { display: inline-block; } /* 覆盖通用版手机端隐藏规则 */
   .gift-blessing {
-    bottom: calc(66px + env(safe-area-inset-bottom));
+    bottom: calc(102px + env(safe-area-inset-bottom));
     width: 94vw; padding: 10px 10px;
   }
   .gift-blessing .blessing-dedication { font-size: 17px; margin-bottom: 8px; }
@@ -254,11 +291,16 @@ html[data-gift-theme="rose"] .wish-card {
   .gift-blessing .blessing-line2 {
     font-size: clamp(12px, 3.25vw, 15px); line-height: 1.66; letter-spacing: .01em;
   }
-  .gift-dock { width: 94vw; justify-content: center; gap: 6px; }
+  .gift-dock { bottom: max(8px, env(safe-area-inset-bottom)); width: 96vw; justify-content: center; gap: 5px 6px; }
   .gift-dock .gift-hint { display: none; }
-  .gift-dock .btn { padding: 7px 9px; font-size: 11px; }
+  .gift-dock-sep { display: block; flex-basis: 100%; width: 0; height: 0; margin: 0; }
+  .gift-dock .btn { padding: 6px 8px; font-size: 11px; }
+  .cam-widget { width: 136px; left: 12px; top: 116px; }
+  .cam-widget video, .cam-widget canvas { height: 98px; }
+  .cam-guide { font-size: 10px; line-height: 1.7; }
+  .cam-guide span { min-width: 54px; }
   .cover-card { padding: 34px 24px 26px; }
-  .gift-hearts { padding: 7px 10px; font-size: 12px; }
+  .gift-hearts { padding: 6px 9px; font-size: 11px; }
   .note-card { flex-direction: column; max-height: 84vh; overflow-y: auto; }
   .note-photo-wrap { flex: none; height: 190px; }
   .note-body { padding: 20px 20px 22px; }

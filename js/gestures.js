@@ -83,11 +83,11 @@ export function classify(landmarks) {
   return null;
 }
 
-function drawSkeleton(ctx, landmarks, w, h, label) {
+function drawSkeleton(ctx, landmarks, w, h, label, meta = GESTURE_META) {
   ctx.clearRect(0, 0, w, h);
   const conns = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
   const px = (p) => ({ x: (1 - p.x) * w, y: p.y * h });
-  ctx.strokeStyle = GESTURE_META[label]?.color || 'rgba(220,240,255,0.75)';
+  ctx.strokeStyle = meta[label]?.color || 'rgba(220,240,255,0.75)';
   ctx.lineWidth = 1.8;
   for (const [a, b] of conns) {
     const pa = px(landmarks[a]), pb = px(landmarks[b]);
@@ -107,6 +107,7 @@ export function createGestureController(opts = {}) {
   const onStatus = opts.onStatus || (() => {});
   const onFrame = opts.onFrame || (() => {});
   const onLabel = opts.onLabel || (() => {});
+  const META = opts.meta || GESTURE_META;
 
   let stream = null;
   let landmarker = null;
@@ -127,8 +128,8 @@ export function createGestureController(opts = {}) {
   function updateLabel(label) {
     if (label === lastLabel) return;
     lastLabel = label;
-    if (label && GESTURE_META[label]) {
-      onLabel(`${GESTURE_META[label].label} · ${GESTURE_META[label].action}`, GESTURE_META[label].color);
+    if (label && META[label]) {
+      onLabel(`${META[label].label} · ${META[label].action}`, META[label].color);
     } else {
       onLabel('未识别手势 · 请正对手掌', null);
     }
@@ -183,7 +184,7 @@ export function createGestureController(opts = {}) {
       await video.play();
       await initLandmarker();
       running = true;
-      setStatus('手势已就绪：手掌散开 · 握拳聚合 · V 切主题 · OK 存图 · 拇指音乐 · 单指旋转', 'ok');
+      setStatus(opts.readyText || '手势已就绪：手掌散开 · 握拳聚合 · V 切主题 · OK 存图 · 拇指音乐 · 单指旋转', 'ok');
       loop();
       return true;
     } catch (err) {
@@ -237,7 +238,7 @@ export function createGestureController(opts = {}) {
     }
     updateLabel(label);
     onFrame({ gesture: label, stable, point: lm[8], landmarks: lm });
-    if (ctx) drawSkeleton(ctx, lm, overlay.width, overlay.height, label);
+    if (ctx) drawSkeleton(ctx, lm, overlay.width, overlay.height, label, META);
   }
 
   function stop() {

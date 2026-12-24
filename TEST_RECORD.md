@@ -102,6 +102,17 @@
   - 手机端竖排卡片 358.8×431.7 px，无溢出；PNG 导出生成 1440×900 / 465 KB 有效文件（含 3D 许愿星与祝福文字）；零失败请求、零运行时异常。
 - 本轮发现并修复：① `.gift-modal` 的 `display: grid` 覆盖了 HTML `hidden`，导致透明弹层一直拦截画布点击 → 补 `.gift-modal[hidden] { display: none; }`；② 并行加载照片时 `gift-N` 编号顺序不确定 → 改为显式 `id`（anan/qianqian/family）；③ 手机底部新增心意徽章后按钮文字换行 → 加 `white-space: nowrap` 并收窄窄屏内边距；④ `addWish` 补上未集齐三份心意时的防御判断。
 
+## 三-G、礼物版手势与三张照片独立动画实测（2026-12-24 09:50，`gift-for-daughters` 分支）
+
+- 新增：`js/photos.js` 的 `playAnimation(id, kind)` 与三套动画（安安 `spin` 星光旋转 / 谦谦 `bounce` 开心弹跳 / 合照 `bloom` 星光绽放）；`js/gestures.js` 支持自定义 `meta` 与 `readyText`；`gift.html` / `css/gift.css` 增加「开启手势」按钮、摄像头小窗与手势图例、三张照片动画按钮；`js/gift.js` 绑定手势映射与单指指向照片。
+- 桌面 1440×900 实测（Chrome headless + CDP，直连，虚拟摄像头）：
+  - 三个照片动画按钮真实点击：`spin` / `bounce` / `bloom` 均触发成功，`animT` 正常推进，截图可见安安照片旋转倾斜与合照暖光绽放；点击照片本身也会触发对应动画并弹出悄悄话卡片。
+  - 手势映射：`open` → `scatter`（spread 0.698）、`fist` → `tree`（spread 0.173）、`victory` → `gilded ↔ rose`、`thumb_up` → 音乐播放/暂停、`ok` → PNG 导出（455 KB 有效文件）；`handleFrame` 单指指向安安照片 → `spin` 动画触发。
+  - 点击「开启手势」后虚拟摄像头模型从 `./assets/hand_landmarker.task` 加载 200，`getGestureActive()=true`，状态文案与 6 项礼物版图例正确；关闭后摄像头彻底释放。
+  - `classify()` 合成关键点 6/6 分类命中且互斥；零失败请求、零运行时异常。
+- 桌面与手机 390×844 回归：悄悄话卡片、心意 3/3、姐妹彩蛋、树顶星许愿与刷新持久化、主题切换均无异常；手机底部按钮 3+3 两行，祝福与工具条无重叠；顶部 4 个按钮一行显示。
+- 本轮修复：通用版 `style.css` 的 `#btn-gesture { display:none }` 误伤礼物版手机端 → 在 `gift.css` 手机媒体查询覆盖；手机端 dock 增加三按钮后换行不均 → 用分隔元素强制 3+3 分组，祝福上移避免遮挡。
+
 ## 四、待验证项（未实测，不得视为已完成）
 
 | 项目 | 原因 / 建议 |
@@ -112,5 +123,5 @@
 | 真机 GPU 帧率与内存 | 测试环境为 SwiftShader 软件渲染；真实 GPU 下帧率、显存与长时间运行稳定性需实测 |
 | 纯国内无海外直连环境 / 弱网下 CDN 耗时 | 已在本机 VPN 代理与绕过代理直连两种模式实测；但本机直连仍可访问部分海外源，不同运营商与移动弱网下的真实首屏耗时仍需用户侧验收 |
 | 摄像头权限拒绝 / 无摄像头设备提示 | 代码路径已实现（`NotAllowedError` / `NotFoundError` 提示并保留其他控制方式），未在真机拒绝权限场景实测 |
-| 礼物版真机验收（女儿手机 / 微信内置浏览器） | 已在桌面 Chrome 手机视口实测照片悄悄话、心意进度与许愿星；真机 WebGL2、音频播放策略、点选精度与无痕模式下 `localStorage` 持久化需实际打开 `gift.html` 确认 |
+| 礼物版真机验收（女儿手机 / 微信内置浏览器） | 已在桌面 Chrome 手机视口实测照片悄悄话、心意进度、许愿星与三张照片动画；真机 WebGL2、音频播放策略、点选精度、无痕模式下 `localStorage` 持久化及真实手掌手势稳定性需实际打开 `gift.html` 确认 |
 | GitHub Pages 部署与线上访问 | 按要求未自动推送或发布，无线上链接 |

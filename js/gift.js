@@ -10,6 +10,16 @@ import { createTree } from './tree.js';
 import { createControls } from './controls.js';
 import { createPhotoManager } from './photos.js';
 import { createGiftPlay } from './gift-play.js';
+import { createGestureController } from './gestures.js';
+
+const GIFT_GESTURE_META = {
+  open: { label: '张开手掌', action: '散开为星云', color: '#ffd479' },
+  fist: { label: '握紧拳头', action: '聚成圣诞树', color: '#7ce8ff' },
+  victory: { label: 'V 字手势', action: '切换金色 / 粉色主题', color: '#c4a6ff' },
+  ok: { label: 'OK 捏合', action: '保存画面 PNG', color: '#8ff0b0' },
+  thumb_up: { label: '竖大拇指', action: '播放 / 暂停八音盒', color: '#ffb86c' },
+  point: { label: '单指指向', action: '照片动起来 / 转视角', color: '#ff8fb8' },
+};
 
 const GIFT = {
   dedication: '致 安安 & 谦谦',
@@ -131,6 +141,17 @@ function toast(text) {
   setTimeout(() => el.remove(), 2200);
 }
 
+const PHOTO_NAMES = { anan: '安安', qianqian: '谦谦', family: '合照' };
+function triggerPhotoAnim(id, silent = false) {
+  if (!opened) return false;
+  const ok = photos.playAnimation(id);
+  if (ok) {
+    play?.chimeFor(id);
+    if (!silent) toast(`${PHOTO_NAMES[id] || '照片'}动起来啦 ✦`);
+  }
+  return ok;
+}
+
 function wrapText(ctx, text, maxWidth) {
   const lines = [];
   let cur = '';
@@ -233,8 +254,97 @@ play = createGiftPlay(THREE, {
   getTheme: () => theme,
   toast,
   getMusicPlaying: () => !music.paused,
+  onPhotoTap: (id) => triggerPhotoAnim(id, true),
 });
 applyTheme(GIFT.themeOrder[0]);
+
+for (const id of ['anan', 'qianqian', 'family']) {
+  document.getElementById(`btn-anim-${id}`).addEventListener('click', () => triggerPhotoAnim(id));
+}
+
+// 桌面摄像头手势（默认关闭，点顶部「开启手势」启用）
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let lastPointAnim = 0;
+let lastPointRot = 0;
+function handleGesture(g) {
+  if (!opened) return;
+  if (g === 'open') { setMode('scatter'); toast('张开手掌 · 散开星云'); }
+  else if (g === 'fist') { setMode('tree'); toast('握紧拳头 · 聚成圣诞树'); }
+  else if (g === 'victory') {
+    const i = GIFT.themeOrder.indexOf(theme.id);
+    applyTheme(GIFT.themeOrder[(i + 1) % GIFT.themeOrder.length]);
+    toast(`已切换：${theme.name}`);
+  } else if (g === 'ok') {
+    exportPNG();
+  } else if (g === 'thumb_up') {
+    if (music.paused) startMusic();
+    else { fadeMusic(0, 400); setTimeout(() => music.pause(), 420); }
+  }
+}
+
+function handleFrame({ gesture: g, point }) {
+  if (!opened || g !== 'point' || !point) return;
+  const sx = (1 - point.x) * window.innerWidth;
+  const sy = point.y * window.innerHeight;
+  const now = performance.now();
+  ndc.set((sx / window.innerWidth) * 2 - 1, -(sy / window.innerHeight) * 2 + 1);
+  raycaster.setFromCamera(ndc, camera);
+  const id = photos.pick(raycaster);
+  if (id) {
+    if (now - lastPointAnim > 1400) { lastPointAnim = now; triggerPhotoAnim(id); }
+  } else if (now - lastPointRot > 40) {
+    lastPointRot = now;
+    controls.rotateBy((sx / window.innerWidth - 0.5) * 6, 0);
+  }
+}
+
+const gesture = createGestureController({
+  video: document.getElementById('cam-video'),
+  overlay: document.getElementById('cam-overlay'),
+  meta: GIFT_GESTURE_META,
+  readyText: '手势已就绪：手掌散开 · 握拳聚合 · V 切主题 · 拇指音乐 · OK 存图 · 单指点照片',
+  onStatus: (s) => {
+    const label = document.getElementById('cam-label');
+    label.textContent = s.text;
+    label.style.color = s.tone === 'error' ? '#ffb4a8' : s.tone === 'ok' ? '#ffe1a8' : '';
+    document.getElementById('cam-widget').hidden = false;
+    if (s.tone === 'error') toast(s.text);
+  },
+  onLabel: (text, color) => {
+    const label = document.getElementById('cam-label');
+    label.textContent = text;
+    label.style.color = color || '';
+  },
+  onGesture: handleGesture,
+  onFrame: handleFrame,
+});
+if (isMobile) document.getElementById('cam-guide').classList.add('collapsed');
+document.getElementById('cam-guide').addEventListener('click', (e) => {
+  if (e.target.closest('.cam-guide-title')) e.currentTarget.classList.toggle('collapsed');
+});
+const camWidget = document.getElementById('cam-widget');
+const btnGesture = document.getElementById('btn-gesture');
+async function toggleGesture() {
+  if (gesture.active) {
+    gesture.stop();
+    camWidget.hidden = true;
+    btnGesture.textContent = '开启手势';
+    btnGesture.classList.remove('on');
+  } else {
+    try {
+      await gesture.start();
+      camWidget.hidden = false;
+      btnGesture.textContent = '关闭手势';
+      btnGesture.classList.add('on');
+    } catch {
+      camWidget.hidden = false;
+      btnGesture.textContent = '重试手势';
+    }
+  }
+}
+btnGesture.addEventListener('click', toggleGesture);
+document.getElementById('cam-close').addEventListener('click', toggleGesture);
 
 // 预置三张照片（静态资源，不写入 IndexedDB）
 Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
@@ -268,6 +378,12 @@ Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
       getWishes: () => play.getWishes(),
       isCardOpen: () => play.isCardOpen(),
       openWishInput: () => play.openWishInput(),
+      playPhotoAnim: (id) => triggerPhotoAnim(id),
+      handleGesture,
+      handleFrame,
+      getPhotoDebug: () => photos.getDebugInfo(),
+      getGestureActive: () => gesture.active,
+      getGestureStatus: () => document.getElementById('cam-label').textContent,
       getTargets: () => {
         const proj = (v) => {
           const p = v.clone().project(camera);

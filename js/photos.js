@@ -80,6 +80,9 @@ function makeNameLabelTexture(THREE, text) {
   return tex;
 }
 
+const ANIM_DURATION = 2.2;
+const DEFAULT_ANIM = { anan: 'spin', qianqian: 'bounce', family: 'bloom' };
+
 export function createPhotoManager(THREE, scene, camera, opts = {}) {
   const group = new THREE.Group();
   scene.add(group);
@@ -170,7 +173,21 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     );
     cord.position.y = h / 2 + 0.36;
     holder.add(cord);
-    holder.userData.warmParts = { frame, photo, glow, spark };
+    // 合照「绽放」动画用的 6 颗小星，平时隐藏
+    const petals = [];
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.SpriteMaterial({
+        map: glowTex, color: 0xffe0a0, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+      });
+      mat.userData.sharedMap = true;
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(0.7, 0.7, 1);
+      sp.visible = false;
+      holder.add(sp);
+      petals.push(sp);
+    }
+    holder.userData.warmParts = { frame, photo, glow, spark, petals };
     return holder;
   }
 
@@ -240,6 +257,7 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
       stagger: layout.stagger ?? 0.12 + items.length * 0.08,
       baseScale, reveal: 0, revealTarget: 0,
       lit: 0, litTarget: 0,
+      anim: null, animT: 0,
     };
     items.push(item);
     onChange(items.length);
@@ -249,6 +267,14 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
   function setLit(id, lit) {
     const it = items.find((x) => x.id === id);
     if (it) it.litTarget = lit ? 1 : 0;
+  }
+
+  function playAnimation(id, kind) {
+    const it = items.find((x) => x.id === id);
+    if (!it || !it.holder.userData.warmParts) return false;
+    it.anim = kind || DEFAULT_ANIM[id] || 'bloom';
+    it.animT = 0;
+    return true;
   }
 
   function pick(raycaster) {
@@ -310,19 +336,56 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     for (const it of items) {
       it.reveal += (it.revealTarget - it.reveal) * Math.min(1, dt * 2.8);
       it.holder.visible = it.reveal > 0.015;
-      it.holder.scale.setScalar(it.baseScale * it.reveal);
       const local = Math.min(1, Math.max(0, (spread - it.stagger * 0.24) / 0.76));
       const e = local * local * (3 - 2 * local);
       it.holder.position.lerpVectors(it.treePos, it.scatterPos, e);
-      it.holder.position.y += Math.sin(elapsed * 1.1 + it.phase) * 0.14;
+
+      let scaleMul = 1, extraY = 0, extraZ = 0, glowAdd = 0;
+      const parts = it.holder.userData.warmParts;
+      if (it.anim && parts) {
+        const p = Math.min(1, it.animT / ANIM_DURATION);
+        const wave = Math.sin(p * Math.PI);
+        if (it.anim === 'spin') {
+          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+          extraZ = ease * Math.PI * 2;
+          extraY = Math.sin(p * Math.PI * 2) * 0.45 * (1 - p * 0.4);
+          glowAdd = 0.28 * wave;
+        } else if (it.anim === 'bounce') {
+          const hop = Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p);
+          extraY = hop * 0.95;
+          scaleMul = 1 + 0.14 * hop;
+          glowAdd = 0.34 * hop;
+        } else {
+          scaleMul = 1 + 0.24 * wave;
+          glowAdd = 0.36 * wave;
+          extraZ = Math.sin(p * Math.PI * 4) * 0.09 * (1 - p);
+          const petals = parts.petals || [];
+          petals.forEach((sp, i) => {
+            const a = (i / petals.length) * Math.PI * 2 + p * 1.2;
+            const r = 1.0 + p * 2.8;
+            sp.visible = p < 0.98;
+            sp.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.30);
+            sp.material.opacity = Math.max(0, (1 - p) * 0.9);
+            const s = 0.55 + 0.45 * wave;
+            sp.scale.set(s, s, 1);
+          });
+        }
+        it.animT += dt;
+        if (it.animT >= ANIM_DURATION) {
+          it.anim = null;
+          (parts.petals || []).forEach((sp) => { sp.visible = false; sp.material.opacity = 0; });
+        }
+      }
+
+      it.holder.scale.setScalar(it.baseScale * it.reveal * scaleMul);
+      it.holder.position.y += Math.sin(elapsed * 1.1 + it.phase) * 0.14 + extraY;
       it.holder.lookAt(camera.position);
-      it.holder.rotation.z += Math.sin(elapsed * 0.7 + it.phase) * 0.04;
+      it.holder.rotation.z = Math.sin(elapsed * 0.7 + it.phase) * 0.04 + extraZ;
       if (it.lit !== undefined) {
         it.lit += (it.litTarget - it.lit) * Math.min(1, dt * 3.6);
-        const parts = it.holder.userData.warmParts;
         if (parts) {
-          parts.frame.material.emissiveIntensity = 0.28 + 0.62 * it.lit;
-          parts.glow.material.opacity = 0.46 + 0.36 * it.lit;
+          parts.frame.material.emissiveIntensity = 0.28 + 0.62 * it.lit + glowAdd * 0.6;
+          parts.glow.material.opacity = 0.46 + 0.36 * it.lit + glowAdd;
           const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + it.phase);
           parts.spark.material.opacity = (1 - it.lit) * (0.42 + 0.48 * pulse) + it.lit * 0.96;
           parts.spark.material.color.setHex(it.lit > 0.5 ? 0xffd27a : 0xfff3cf);
@@ -339,6 +402,7 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     addStaticPhoto,
     setRevealCount,
     setLit,
+    playAnimation,
     pick,
     addFile,
     remove,
@@ -352,7 +416,7 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
       return it ? it.holder.getWorldPosition(new THREE.Vector3()) : null;
     },
     getDebugInfo: () => items.map((it) => ({
-      id: it.id, reveal: it.reveal, lit: it.lit,
+      id: it.id, reveal: it.reveal, lit: it.lit, anim: it.anim, animT: it.animT,
       photoId: it.holder.userData.warmParts?.photo?.userData?.photoId,
       visible: it.holder.visible, scale: it.holder.scale.x,
     })),
