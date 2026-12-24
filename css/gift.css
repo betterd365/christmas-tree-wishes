@@ -195,7 +195,14 @@ html[data-gift-theme="rose"] .gift-hearts {
   opacity: 0; transition: opacity .32s ease;
 }
 .gift-modal[hidden] { display: none; }
+.gift-modal:not(.open) { pointer-events: none; }
 .gift-modal.open { opacity: 1; }
+
+/* 礼物版提示靠右，避免遮挡画面中央的树顶星许愿入口 */
+.toast-wrap {
+  left: auto; right: 22px; top: 76px; transform: none;
+  align-items: flex-end;
+}
 .note-card, .wish-card {
   position: relative;
   width: min(92vw, 640px);

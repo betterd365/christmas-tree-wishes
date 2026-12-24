@@ -75,6 +75,9 @@ export function createGiftPlay(THREE, opts) {
   let audioCtx = null;
   let cardOpen = false;
   let inputOpen = false;
+  let hideCardTimer = null;
+  let hideWishTimer = null;
+  let sisterTimer = null;
   let wishes = loadWishes();
   let theme = getTheme();
   const starTex = makeStarTexture(THREE);
@@ -119,14 +122,28 @@ export function createGiftPlay(THREE, opts) {
     if (badge) badge.textContent = `✦ 心意 ${lit.size}/3`;
     const hint = document.getElementById('gift-hint');
     if (hint) {
-      if (lit.size === 0) hint.textContent = '点一点树上的照片，听听悄悄话';
+      if (lit.size === 0 && wishes.length > 0) hint.textContent = `树上挂着 ${wishes.length} 颗愿望 · 点亮三张照片可再许愿`;
+      else if (lit.size === 0) hint.textContent = '点一点树上的照片，听听悄悄话';
       else if (lit.size < 3) hint.textContent = `已点亮 ${lit.size}/3 份心意 · 继续点照片`;
       else if (wishes.length === 0) hint.textContent = '三份心意已集齐 · 点树顶星许个愿 ✦';
       else hint.textContent = `树上挂着 ${wishes.length} 颗愿望 · 点小星星能再读到`;
     }
   }
 
+  function closeCard(immediate = false) {
+    if (!cardOpen) return;
+    clearTimeout(hideCardTimer);
+    cardOpen = false;
+    const wrap = document.getElementById('note-card');
+    wrap.classList.remove('open');
+    if (immediate) wrap.hidden = true;
+    else hideCardTimer = setTimeout(() => { if (!cardOpen) wrap.hidden = true; }, 380);
+  }
+
   function showCard(note, onClose) {
+    clearTimeout(hideCardTimer);
+    clearTimeout(sisterTimer);
+    closeWishInput(true);
     cardOpen = true;
     const wrap = document.getElementById('note-card');
     document.getElementById('note-title').textContent = note.title;
@@ -136,13 +153,14 @@ export function createGiftPlay(THREE, opts) {
     img.alt = note.title;
     const close = () => {
       if (!cardOpen) return;
-      cardOpen = false;
-      wrap.classList.remove('open');
-      setTimeout(() => { if (!cardOpen) wrap.hidden = true; }, 380);
-      if (onClose) onClose();
+      const cb = onClose;
+      onClose = null;
+      closeCard();
+      if (cb) cb();
     };
     wrap.hidden = false;
-    requestAnimationFrame(() => wrap.classList.add('open'));
+    wrap.classList.remove('open');
+    requestAnimationFrame(() => { if (cardOpen) wrap.classList.add('open'); });
     wrap.onclick = (e) => { if (e.target === wrap || e.target.closest('#note-close')) close(); };
     document.getElementById('note-close').onclick = close;
     playChime(note.chime);
@@ -150,6 +168,10 @@ export function createGiftPlay(THREE, opts) {
   }
 
   function openWishInput() {
+    if (tree.getSpread() > 0.85) {
+      toast('先聚成圣诞树，再向树顶星许愿吧 ✦');
+      return;
+    }
     if (lit.size < 3) {
       toast('先点亮三张照片，再向树顶星许愿吧 ✦');
       return;
@@ -158,22 +180,29 @@ export function createGiftPlay(THREE, opts) {
       toast('树上已经挂满啦，明年再许新的愿望吧');
       return;
     }
+    clearTimeout(hideWishTimer);
+    clearTimeout(sisterTimer);
+    closeCard(true);
     inputOpen = true;
     const wrap = document.getElementById('wish-input');
     wrap.hidden = false;
-    requestAnimationFrame(() => wrap.classList.add('open'));
+    wrap.classList.remove('open');
+    requestAnimationFrame(() => { if (inputOpen) wrap.classList.add('open'); });
     const input = document.getElementById('wish-text');
     input.value = '';
-    setTimeout(() => input.focus(), 120);
+    // 同步聚焦，保留用户手势，确保手机端软键盘正常弹出
+    input.focus({ preventScroll: true });
     playChime(880);
   }
 
-  function closeWishInput() {
+  function closeWishInput(immediate = false) {
     if (!inputOpen) return;
+    clearTimeout(hideWishTimer);
     inputOpen = false;
     const wrap = document.getElementById('wish-input');
     wrap.classList.remove('open');
-    setTimeout(() => { if (!inputOpen) wrap.hidden = true; }, 320);
+    if (immediate) wrap.hidden = true;
+    else hideWishTimer = setTimeout(() => { if (!inputOpen) wrap.hidden = true; }, 320);
   }
 
   function wishPosition(w, th) {
@@ -185,6 +214,37 @@ export function createGiftPlay(THREE, opts) {
     const a = w.angle ?? 0;
     // 主要挂在面向镜头的前半球，旋转树时也能看到
     return new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r);
+  }
+
+  // 与树粒子散开形态一致的确定性星云位置，避免愿望星留在原树形位置
+  function wishScatter(i, total) {
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const a = i * golden + 0.6;
+    const y = ((i + 0.5) / Math.max(1, total) - 0.5) * 14 + 1.5;
+    const r = 10 + (i % 4) * 1.8;
+    return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
+  }
+
+  // 尽量避开树顶星、三张照片和已有愿望星，防止点击判定互相抢命中
+  function pickWishSlot() {
+    const photoPos = ['anan', 'qianqian', 'family']
+      .map((id) => photos.getWorldPosition(id))
+      .filter(Boolean)
+      .map((p) => wishGroup.worldToLocal(p.clone()));
+    const existing = wishes.map((w) => wishPosition(w, theme));
+    let best = { t: 0.5, angle: 0 }, bestScore = -1;
+    for (let k = 0; k < 28; k++) {
+      const t = 0.28 + Math.random() * 0.42;
+      const angle = (Math.random() - 0.5) * 2.1;
+      const pos = wishPosition({ t, angle }, theme);
+      let minPhoto = Infinity, minWish = Infinity;
+      for (const p of photoPos) minPhoto = Math.min(minPhoto, pos.distanceTo(p));
+      for (const p of existing) minWish = Math.min(minWish, pos.distanceTo(p));
+      const score = Math.min(minPhoto / 2.4, minWish / 1.8);
+      if (score >= 1) return { t, angle };
+      if (score > bestScore) { bestScore = score; best = { t, angle }; }
+    }
+    return best;
   }
 
   function rebuildWishes() {
@@ -210,12 +270,8 @@ export function createGiftPlay(THREE, opts) {
     if (lit.size < 3 || wishes.length >= MAX_WISHES) return false;
     const value = text.trim().slice(0, 40);
     if (!value) return false;
-    const w = {
-      text: value,
-      t: 0.36 + Math.random() * 0.48,
-      angle: (Math.random() - 0.5) * 2.0,
-    };
-    wishes.push(w);
+    const { t, angle } = pickWishSlot();
+    wishes.push({ text: value, t, angle });
     saveWishes();
     rebuildWishes();
     playChime(1046.5);
@@ -240,7 +296,12 @@ export function createGiftPlay(THREE, opts) {
     showCard(note, () => {
       if (!sisterShown && lit.size === 3) {
         sisterShown = true;
-        setTimeout(() => {
+        clearTimeout(sisterTimer);
+        sisterTimer = setTimeout(() => {
+          if (cardOpen || inputOpen) {
+            toast('三份心意已集齐 · 可以点树顶星许愿啦');
+            return;
+          }
           showCard(SISTER_NOTE);
           toast('三份心意已集齐 · 可以点树顶星许愿啦');
         }, 650);
@@ -277,21 +338,7 @@ export function createGiftPlay(THREE, opts) {
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 9 || performance.now() - d.t > 500) return;
     const x = e.clientX, y = e.clientY;
 
-    // 1) 许愿星（屏幕投影距离判定，容错更好）
-    let hitWish = null, best = 28;
-    for (const sp of wishSprites) {
-      const p = screenPos(sp);
-      if (!p.visible) continue;
-      const dist = Math.hypot(p.x - x, p.y - y);
-      if (dist < best) { best = dist; hitWish = sp; }
-    }
-    if (hitWish) {
-      const w = wishes[hitWish.userData.wishIndex];
-      if (w) showCard({ title: '树上的一颗愿望', photo: './assets/gift/family.jpg', text: `「${w.text}」\n\n星星替你保管着，愿它慢慢实现。`, chime: 1174.66 });
-      return;
-    }
-
-    // 2) 树顶星（许愿入口）
+    // 1) 树顶星（许愿入口优先，避免被许愿星抢命中）
     const topper = tree.topper;
     if (topper && topper.visible) {
       const p = screenPos(topper);
@@ -302,11 +349,24 @@ export function createGiftPlay(THREE, opts) {
       }
     }
 
-    // 3) 三张照片
+    // 2) 三张照片是主体交互，优先于愿望星，避免星星转到照片前时抢命中
     ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const id = photos.pick(raycaster);
-    if (id) handlePhoto(id);
+    if (id) { handlePhoto(id); return; }
+
+    // 3) 许愿星（屏幕投影距离判定，容错更好）
+    let hitWish = null, best = window.innerWidth <= 760 ? 30 : 24;
+    for (const sp of wishSprites) {
+      const p = screenPos(sp);
+      if (!p.visible) continue;
+      const dist = Math.hypot(p.x - x, p.y - y);
+      if (dist < best) { best = dist; hitWish = sp; }
+    }
+    if (hitWish) {
+      const w = wishes[hitWish.userData.wishIndex];
+      if (w) showCard({ title: '树上的一颗愿望', photo: './assets/gift/family.jpg', text: `「${w.text}」\n\n星星替你保管着，愿它慢慢实现。`, chime: 1174.66 });
+    }
   }
 
   let opened = false;
@@ -324,16 +384,23 @@ export function createGiftPlay(THREE, opts) {
     }
     showCard(SISTER_NOTE);
   });
-  document.getElementById('wish-submit').addEventListener('click', () => {
+  function submitWish() {
     const input = document.getElementById('wish-text');
+    if (!input.value.trim()) {
+      toast('先写下一句心愿吧 ✦');
+      input.focus({ preventScroll: true });
+      return;
+    }
     if (addWish(input.value)) closeWishInput();
-  });
+  }
+  document.getElementById('wish-submit').addEventListener('click', submitWish);
   document.getElementById('wish-text').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      if (addWish(e.target.value)) closeWishInput();
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      submitWish();
     } else if (e.key === 'Escape') closeWishInput();
   });
-  document.getElementById('wish-cancel').addEventListener('click', closeWishInput);
+  document.getElementById('wish-cancel').addEventListener('click', () => closeWishInput());
   document.getElementById('wish-input').addEventListener('click', (e) => {
     if (e.target.id === 'wish-input') closeWishInput();
   });
@@ -344,12 +411,37 @@ export function createGiftPlay(THREE, opts) {
   }
 
   function update(dt, elapsed) {
+    const spread = tree.getSpread();
+    const rot = tree.treeGroup.rotation.y;
+    const cos = Math.cos(rot), sin = Math.sin(rot);
+    const drift = elapsed * 0.08 * (theme.rhythm?.swirl ?? 1);
+    const dc = Math.cos(drift), ds = Math.sin(drift);
+    const total = wishes.length;
     for (let i = 0; i < wishSprites.length; i++) {
       const sp = wishSprites[i];
+      const base = wishPosition(wishes[i], theme);
+      // 与树粒子同步自转，散开时融入星云
+      const bx = base.x * cos + base.z * sin;
+      const bz = -base.x * sin + base.z * cos;
+      const sc = wishScatter(i, total);
+      const sx = sc.x * dc - sc.z * ds;
+      const sz = sc.x * ds + sc.z * dc;
+      sp.position.set(
+        bx + (sx - bx) * spread,
+        base.y + (sc.y - base.y) * spread,
+        bz + (sz - bz) * spread
+      );
       const pulse = 0.86 + 0.14 * Math.sin(elapsed * 2.2 + i * 1.3);
-      sp.scale.setScalar(1.55 * pulse);
+      sp.scale.set(1.55 * pulse, 1.55 * pulse, 1);
       sp.material.opacity = 0.78 + 0.2 * pulse;
     }
+  }
+
+  function getWishTargets() {
+    return wishSprites.map((sp) => {
+      const p = screenPos(sp);
+      return { x: p.x, y: p.y, visible: p.visible };
+    });
   }
 
   rebuildWishes();
@@ -362,6 +454,7 @@ export function createGiftPlay(THREE, opts) {
     update,
     getLit: () => [...lit],
     getWishes: () => wishes.map((w) => w.text),
+    getWishTargets,
     isCardOpen: () => cardOpen || inputOpen,
     openWishInput,
   };

@@ -376,6 +376,7 @@ Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
       isOpened: () => opened,
       getLit: () => play.getLit(),
       getWishes: () => play.getWishes(),
+      getWishTargets: () => play.getWishTargets(),
       isCardOpen: () => play.isCardOpen(),
       openWishInput: () => play.openWishInput(),
       playPhotoAnim: (id) => triggerPhotoAnim(id),
