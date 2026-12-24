@@ -146,6 +146,16 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     glow.scale.set(w * 2.5, h * 2.5, 1);
     glow.position.z = -0.14;
     holder.add(glow);
+    // 右上角小星：未点亮时轻轻闪动提示可点，点亮后常亮为金色标记
+    const sparkMat = new THREE.SpriteMaterial({
+      map: glowTex, color: 0xfff3cf, transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+    });
+    sparkMat.userData.sharedMap = true;
+    const spark = new THREE.Sprite(sparkMat);
+    spark.scale.set(0.62, 0.62, 1);
+    spark.position.set(w / 2 + 0.04, h / 2 + 0.10, 0.22);
+    holder.add(spark);
     if (label) {
       const namePlate = new THREE.Mesh(
         new THREE.PlaneGeometry(1.75, 0.48),
@@ -160,6 +170,7 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     );
     cord.position.y = h / 2 + 0.36;
     holder.add(cord);
+    holder.userData.warmParts = { frame, photo, glow, spark };
     return holder;
   }
 
@@ -217,15 +228,38 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     holder.position.copy(treePos);
     holder.scale.setScalar(0.001);
     group.add(holder);
+    const id = layout.id || `gift-${items.length}`;
+    const parts = holder.userData.warmParts;
+    if (parts) {
+      parts.photo.userData.photoId = id;
+      parts.frame.userData.photoId = id;
+    }
     const item = {
-      id: `gift-${items.length}`, holder, treePos, scatterPos,
+      id, holder, treePos, scatterPos,
       phase: Math.random() * 6.28,
       stagger: layout.stagger ?? 0.12 + items.length * 0.08,
       baseScale, reveal: 0, revealTarget: 0,
+      lit: 0, litTarget: 0,
     };
     items.push(item);
     onChange(items.length);
     return item.id;
+  }
+
+  function setLit(id, lit) {
+    const it = items.find((x) => x.id === id);
+    if (it) it.litTarget = lit ? 1 : 0;
+  }
+
+  function pick(raycaster) {
+    const targets = [];
+    for (const it of items) {
+      if (it.reveal < 0.5) continue;
+      const parts = it.holder.userData.warmParts;
+      if (parts) targets.push(parts.photo, parts.frame);
+    }
+    const hits = raycaster.intersectObjects(targets, false);
+    return hits.length ? hits[0].object.userData.photoId || null : null;
   }
 
   function setRevealCount(n) {
@@ -260,10 +294,15 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     theme = next;
     const frameColor = next.palette.ornament[0];
     items.forEach((it) => {
-      const frame = it.holder.children[0];
-      const cord = it.holder.children[2];
-      if (frame) frame.material.color.set(frameColor);
-      if (cord) cord.material.color.set(frameColor);
+      const parts = it.holder.userData.warmParts;
+      if (parts) {
+        parts.frame.material.color.set(frameColor);
+      } else {
+        const frame = it.holder.children[0];
+        const cord = it.holder.children[2];
+        if (frame) frame.material.color.set(frameColor);
+        if (cord) cord.material.color.set(frameColor);
+      }
     });
   }
 
@@ -278,6 +317,19 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
       it.holder.position.y += Math.sin(elapsed * 1.1 + it.phase) * 0.14;
       it.holder.lookAt(camera.position);
       it.holder.rotation.z += Math.sin(elapsed * 0.7 + it.phase) * 0.04;
+      if (it.lit !== undefined) {
+        it.lit += (it.litTarget - it.lit) * Math.min(1, dt * 3.6);
+        const parts = it.holder.userData.warmParts;
+        if (parts) {
+          parts.frame.material.emissiveIntensity = 0.28 + 0.62 * it.lit;
+          parts.glow.material.opacity = 0.46 + 0.36 * it.lit;
+          const pulse = 0.5 + 0.5 * Math.sin(elapsed * 3.4 + it.phase);
+          parts.spark.material.opacity = (1 - it.lit) * (0.42 + 0.48 * pulse) + it.lit * 0.96;
+          parts.spark.material.color.setHex(it.lit > 0.5 ? 0xffd27a : 0xfff3cf);
+          const s = 0.54 + (1 - it.lit) * 0.14 * pulse + it.lit * 0.14;
+          parts.spark.scale.set(s, s, 1);
+        }
+      }
     }
   }
 
@@ -286,6 +338,8 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     loadAll,
     addStaticPhoto,
     setRevealCount,
+    setLit,
+    pick,
     addFile,
     remove,
     clear,
@@ -293,5 +347,14 @@ export function createPhotoManager(THREE, scene, camera, opts = {}) {
     update,
     getCount: () => items.length,
     getIds: () => items.map((it) => it.id),
+    getWorldPosition: (id) => {
+      const it = items.find((x) => x.id === id);
+      return it ? it.holder.getWorldPosition(new THREE.Vector3()) : null;
+    },
+    getDebugInfo: () => items.map((it) => ({
+      id: it.id, reveal: it.reveal, lit: it.lit,
+      photoId: it.holder.userData.warmParts?.photo?.userData?.photoId,
+      visible: it.holder.visible, scale: it.holder.scale.x,
+    })),
   };
 }

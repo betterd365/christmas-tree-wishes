@@ -9,6 +9,7 @@ import { createEnvironment } from './environment.js';
 import { createTree } from './tree.js';
 import { createControls } from './controls.js';
 import { createPhotoManager } from './photos.js';
+import { createGiftPlay } from './gift-play.js';
 
 const GIFT = {
   dedication: '致 安安 & 谦谦',
@@ -16,9 +17,9 @@ const GIFT = {
   line2: '剩下的，是糖、星星、还有爸爸妈妈永远爱你们这件事。圣诞快乐，我的两个小公主。',
   themeOrder: ['gilded', 'rose'],
   photos: [
-    { url: './assets/gift/anan.jpg', label: '安安', x: -4.15, y: 2.75, z: 5.55, scale: 0.94, stagger: 0.24 },
-    { url: './assets/gift/qianqian.jpg', label: '谦谦', x: 4.15, y: 2.75, z: 5.55, scale: 0.94, stagger: 0.32 },
-    { url: './assets/gift/family.jpg', label: '爸爸妈妈和我们', x: 0, y: 6.55, z: 3.65, scale: 0.84, stagger: 0.40 },
+    { id: 'anan', url: './assets/gift/anan.jpg', label: '安安', x: -4.15, y: 2.75, z: 5.55, scale: 0.94, stagger: 0.24 },
+    { id: 'qianqian', url: './assets/gift/qianqian.jpg', label: '谦谦', x: 4.15, y: 2.75, z: 5.55, scale: 0.94, stagger: 0.32 },
+    { id: 'family', url: './assets/gift/family.jpg', label: '爸爸妈妈和我们', x: 0, y: 6.55, z: 3.65, scale: 0.84, stagger: 0.40 },
   ],
 };
 
@@ -98,11 +99,14 @@ function updateAudioBtn() {
 music.addEventListener('play', updateAudioBtn);
 music.addEventListener('pause', updateAudioBtn);
 
+let play = null;
+
 function applyTheme(id) {
   theme = getTheme(id);
   env.applyTheme(theme);
   tree.applyTheme(theme, quality);
   photos.applyTheme(theme);
+  play?.setTheme(theme);
   const root = document.documentElement.style;
   root.setProperty('--accent', theme.palette.ui);
   root.setProperty('--accent-soft', theme.palette.uiSoft);
@@ -179,6 +183,7 @@ async function exportPNG() {
 function openGift() {
   if (opened) return;
   opened = true;
+  play?.setOpened(true);
   document.getElementById('btn-open').disabled = true;
   document.getElementById('gift-cover').classList.add('opened');
   startMusic();
@@ -221,8 +226,15 @@ function onResize() {
 }
 window.addEventListener('resize', onResize);
 
-applyTheme(GIFT.themeOrder[0]);
 setMode('scatter');
+
+play = createGiftPlay(THREE, {
+  scene, camera, canvas: renderer.domElement, tree, photos,
+  getTheme: () => theme,
+  toast,
+  getMusicPlaying: () => !music.paused,
+});
+applyTheme(GIFT.themeOrder[0]);
 
 // 预置三张照片（静态资源，不写入 IndexedDB）
 Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
@@ -237,6 +249,7 @@ Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
       env.update(dt, elapsed);
       tree.update(dt, elapsed, quality);
       photos.update(dt, elapsed, tree.getSpread());
+      play.update(dt, elapsed);
       env.composer.render();
     }
     animate();
@@ -251,6 +264,28 @@ Promise.all(GIFT.photos.map((p) => photos.addStaticPhoto(p.url, p)))
       getMusicPlaying: () => !music.paused,
       getMusicVolume: () => music.volume,
       isOpened: () => opened,
+      getLit: () => play.getLit(),
+      getWishes: () => play.getWishes(),
+      isCardOpen: () => play.isCardOpen(),
+      openWishInput: () => play.openWishInput(),
+      getTargets: () => {
+        const proj = (v) => {
+          const p = v.clone().project(camera);
+          return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight };
+        };
+        const out = {};
+        for (const id of ['anan', 'qianqian', 'family']) {
+          const v = photos.getWorldPosition(id);
+          if (v) out[id] = proj(v);
+        }
+        if (tree.topper) out.topper = proj(tree.topper.getWorldPosition(new THREE.Vector3()));
+        return out;
+      },
+      diagnosePick: (x, y) => {
+        const r = new THREE.Raycaster();
+        r.setFromCamera(new THREE.Vector2((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1), camera);
+        return { picked: photos.pick(r), items: photos.getDebugInfo() };
+      },
       getBlessing: () => ({
         dedication: document.getElementById('blessing-dedication').textContent,
         line1: document.getElementById('blessing-line1').textContent,

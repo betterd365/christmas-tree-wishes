@@ -71,9 +71,39 @@
   </div>
 
   <div class="gift-dock" id="gift-dock">
+    <button class="btn btn-sm gift-hearts" id="btn-hearts" title="点亮三张照片，收集心意">✦ 心意 0/3</button>
     <button class="btn btn-sm" id="btn-scatter">散开星云</button>
     <button class="btn btn-sm" id="btn-reset">回正视角</button>
-    <span class="gift-hint">拖拽旋转 · 滚轮缩放 · 手机单指旋转 / 双指缩放</span>
+    <span class="gift-hint" id="gift-hint">点一点树上的照片，听听悄悄话</span>
+  </div>
+
+  <!-- 悄悄话卡片 -->
+  <div class="gift-modal" id="note-card" hidden>
+    <div class="note-card">
+      <button class="note-close" id="note-close" aria-label="关闭">×</button>
+      <div class="note-photo-wrap"><img id="note-photo" alt=""></div>
+      <div class="note-body">
+        <div class="note-kicker">爸爸妈妈的悄悄话</div>
+        <h3 class="note-title" id="note-title"></h3>
+        <p class="note-text" id="note-text"></p>
+        <div class="note-foot">✦ 点空白处收好这份心意</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 许愿星输入 -->
+  <div class="gift-modal" id="wish-input" hidden>
+    <div class="wish-card">
+      <button class="note-close" id="wish-cancel" aria-label="关闭">×</button>
+      <div class="cover-star">✦</div>
+      <div class="note-kicker">CHRISTMAS WISH</div>
+      <h3 class="note-title">向树顶星许个愿</h3>
+      <p class="wish-sub">写下来，它会变成一颗小星星挂在树上，只有这台设备能看见。</p>
+      <input id="wish-text" class="wish-field" type="text" maxlength="40" placeholder="例如：愿我们每年都一起过圣诞">
+      <div class="wish-actions">
+        <button class="btn btn-primary" id="wish-submit">挂上树</button>
+      </div>
+    </div>
   </div>
 
   <!-- 开场封面 -->
